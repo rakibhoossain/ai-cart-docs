@@ -2,8 +2,8 @@
   "schema_version": 1,
   "base_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main",
   "doc_count": 26,
-  "chunk_count": 267,
-  "total_chars": 235116,
+  "chunk_count": 268,
+  "total_chars": 235156,
   "documents": [
     {
       "id": "plans-billing-and-quotas",
@@ -112,8 +112,8 @@
       "path": "docs/03-theme-builder/blocks-reference.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/blocks-reference.md",
       "last_verified": "2026-12-17",
-      "content_hash": "ebe0f7134d3fced5",
-      "chunk_count": 27
+      "content_hash": "2f0fba9b9d3875b8",
+      "chunk_count": 28
     },
     {
       "id": "editor-workflow-presets-and-copilot",
@@ -142,7 +142,7 @@
       "path": "docs/03-theme-builder/sections-reference.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/sections-reference.md",
       "last_verified": "2026-12-17",
-      "content_hash": "68317ade5879de32",
+      "content_hash": "3457a037a09505f4",
       "chunk_count": 52
     },
     {

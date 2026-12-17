@@ -180,8 +180,8 @@ Every section in Hivezar's Storefront Theme Engine belongs to one or more struct
 | `section_width` | Section Width | `select` | `page-width` | options: `page-width`, `full-width` |
 | `heading_text` | Heading | `text` | `See the Transformation` | — |
 | `subtitle_text` | Subtitle | `text` | `Drag the divider handle to compare before and after.` | — |
-| `before_image_id` | Before Image | `media_image` | — | — |
-| `after_image_id` | After Image | `media_image` | — | — |
+| `media_before_image_id` | Before Image | `media_image` | — | — |
+| `media_after_image_id` | After Image | `media_image` | — | — |
 | `before_label_text` | Before Label | `text` | `Before` | — |
 | `after_label_text` | After Label | `text` | `After` | — |
 | `initial_position` | Initial Split Position | `range` | `50` | min=10, max=90, step=5 % |

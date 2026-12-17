@@ -327,16 +327,16 @@ _No configurable settings._
 | `param_key` | URL Filter Parameter | `select` | `q` | options: `q`, `category`, `collection`, `brand`, `max_price` |
 | `option_1_label_text` | Option 1 Label | `text` | `Everyday Essentials` | — |
 | `option_1_value` | Option 1 Value | `text` | `essential` | — |
-| `option_1_image` | Option 1 Image | `media_image` | — | — |
+| `media_option_1_id` | Option 1 Image | `media_image` | — | — |
 | `option_2_label_text` | Option 2 Label | `text` | `Studio & Pro Grade` | — |
 | `option_2_value` | Option 2 Value | `text` | `pro` | — |
-| `option_2_image` | Option 2 Image | `media_image` | — | — |
+| `media_option_2_id` | Option 2 Image | `media_image` | — | — |
 | `option_3_label_text` | Option 3 Label | `text` | `Travel & Compact` | — |
 | `option_3_value` | Option 3 Value | `text` | `travel` | — |
-| `option_3_image` | Option 3 Image | `media_image` | — | — |
+| `media_option_3_id` | Option 3 Image | `media_image` | — | — |
 | `option_4_label_text` | Option 4 Label | `text` | `Gift-Ready Sets` | — |
 | `option_4_value` | Option 4 Value | `text` | `gift` | — |
-| `option_4_image` | Option 4 Image | `media_image` | — | — |
+| `media_option_4_id` | Option 4 Image | `media_image` | — | — |
 
 ### Footer branding (`_footer_branding`)
 
@@ -623,7 +623,7 @@ _No configurable settings._
 | `author_name_text` | Author Name | `text` | `Elena Rostova` | — |
 | `author_title_text` | Author Title / Location | `text` | `Verified Buyer` | — |
 | `rating` | Star Rating | `range` | `5` | min=1, max=5, step=1 |
-| `avatar_image_id` | Customer Avatar | `media_image` | — | — |
+| `media_avatar_image_id` | Customer Avatar | `media_image` | — | — |
 
 ### Timeline Step (`_timeline_step`)
 
@@ -677,7 +677,7 @@ _No configurable settings._
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `media_video_id` | Video Asset | `media_video` | — | — |
-| `poster_image_id` | Poster Image | `media_image` | — | — |
+| `media_poster_image_id` | Poster Image | `media_image` | — | — |
 | `video_url` | External Video URL (MP4/HLS) | `url` | `""` | — |
 | `aspect_ratio` | Aspect Ratio | `select` | `16/9` | options: `16/9`, `4/3`, `1/1`, `9/16` |
 | `autoplay` | Autoplay | `checkbox` | `false` | — |
@@ -693,7 +693,7 @@ _No configurable settings._
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `media_video_id` | Video Asset | `media_video` | — | — |
-| `poster_image_id` | Poster Image | `media_image` | — | — |
+| `media_poster_image_id` | Poster Image | `media_image` | — | — |
 | `video_url` | Video URL (Optional) | `url` | `""` | — |
 | `title_text` | Title | `text` | `Closer Look` | — |
 | `subtitle_text` | Subtitle | `text` | `See it in motion` | — |
