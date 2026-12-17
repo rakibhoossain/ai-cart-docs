@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "base_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main",
+  "doc_count": 26,
+  "chunk_count": 267,
+  "total_chars": 235116,
+  "documents": [
+    {
+      "id": "plans-billing-and-quotas",
+      "title": "Subscription Plans, Multi-Currency Tariffs, Storage Buckets & Resource Quotas",
+      "category": "01-platform",
+      "path": "docs/01-platform/plans-billing-and-quotas.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/plans-billing-and-quotas.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "24447992183f6a0d",
+      "chunk_count": 8
+    },
+    {
+      "id": "platform-overview",
+      "title": "Hivezar Platform Architecture & Multi-Tenancy Overview",
+      "category": "01-platform",
+      "path": "docs/01-platform/platform-overview.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/platform-overview.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "75fd5d89f7f1f72b",
+      "chunk_count": 8
+    },
+    {
+      "id": "shops-domains-and-well-known",
+      "title": "Shops, Custom Domains & Global .well-known File Hosting",
+      "category": "01-platform",
+      "path": "docs/01-platform/shops-domains-and-well-known.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/shops-domains-and-well-known.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "fd9149f45fa9585c",
+      "chunk_count": 7
+    },
+    {
+      "id": "team-roles-and-invitations",
+      "title": "Team Roles, Permissions & 7-Day Invitation Lifecycle",
+      "category": "01-platform",
+      "path": "docs/01-platform/team-roles-and-invitations.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/team-roles-and-invitations.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "f465a80723787f06",
+      "chunk_count": 8
+    },
+    {
+      "id": "digital-products-and-downloads",
+      "title": "Digital Products, Private R2 Storage & Signed Order Downloads",
+      "category": "02-catalog",
+      "path": "docs/02-catalog/digital-products-and-downloads.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/digital-products-and-downloads.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "14ebce53c375f9b4",
+      "chunk_count": 8
+    },
+    {
+      "id": "inventory-warehouses-and-stock",
+      "title": "Multi-Warehouse Inventory, Cart Reservations & Stock Concurrency",
+      "category": "02-catalog",
+      "path": "docs/02-catalog/inventory-warehouses-and-stock.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/inventory-warehouses-and-stock.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "61bb9b4679fd48b5",
+      "chunk_count": 8
+    },
+    {
+      "id": "preorders-backorders-and-waitlist",
+      "title": "Pre-Orders, Backorders & Back-in-Stock Waitlist",
+      "category": "02-catalog",
+      "path": "docs/02-catalog/preorders-backorders-and-waitlist.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/preorders-backorders-and-waitlist.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "2ef8844c1f52355d",
+      "chunk_count": 7
+    },
+    {
+      "id": "products-variants-and-taxonomy",
+      "title": "Products, Variants, Taxonomy & Smart Collections",
+      "category": "02-catalog",
+      "path": "docs/02-catalog/products-variants-and-taxonomy.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/products-variants-and-taxonomy.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "1420c85ae42195c3",
+      "chunk_count": 8
+    },
+    {
+      "id": "reviews-qa-and-localization",
+      "title": "Product Reviews, Q&A Moderation & Catalog Localization",
+      "category": "02-catalog",
+      "path": "docs/02-catalog/reviews-qa-and-localization.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/reviews-qa-and-localization.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "6d96efd870adcd01",
+      "chunk_count": 8
+    },
+    {
+      "id": "architecture-and-5-layers",
+      "title": "Theme Engine 5-Layer Architecture, 18 Page Templates & 108-Theme Catalog (v8)",
+      "category": "03-theme-builder",
+      "path": "docs/03-theme-builder/architecture-and-5-layers.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/architecture-and-5-layers.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "480e6f37b3900d77",
+      "chunk_count": 9
+    },
+    {
+      "id": "theme-blocks-reference",
+      "title": "Theme Builder Blocks Reference",
+      "category": "03-theme-builder",
+      "path": "docs/03-theme-builder/blocks-reference.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/blocks-reference.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "ebe0f7134d3fced5",
+      "chunk_count": 27
+    },
+    {
+      "id": "editor-workflow-presets-and-copilot",
+      "title": "Visual Theme Editor Workflow, Saved Presets, Personalization & Copilot v2",
+      "category": "03-theme-builder",
+      "path": "docs/03-theme-builder/editor-workflow-presets-and-copilot.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/editor-workflow-presets-and-copilot.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "862e6abb0df6f626",
+      "chunk_count": 9
+    },
+    {
+      "id": "global-settings-chrome-and-cards",
+      "title": "Global Theme Settings, Header/Footer Chrome Variants, Cards & Sticky Cart Bar",
+      "category": "03-theme-builder",
+      "path": "docs/03-theme-builder/global-settings-chrome-and-cards.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/global-settings-chrome-and-cards.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "08b33fdf7331349b",
+      "chunk_count": 9
+    },
+    {
+      "id": "theme-sections-reference",
+      "title": "Theme Builder Sections Reference",
+      "category": "03-theme-builder",
+      "path": "docs/03-theme-builder/sections-reference.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/sections-reference.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "68317ade5879de32",
+      "chunk_count": 52
+    },
+    {
+      "id": "seo-jsonld-rtl-and-llms",
+      "title": "Storefront SEO, JSON-LD Parity, Global RTL & AI Discovery (/llms.txt)",
+      "category": "03-theme-builder",
+      "path": "docs/03-theme-builder/seo-jsonld-rtl-and-llms.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/seo-jsonld-rtl-and-llms.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "4fa511540254a7ed",
+      "chunk_count": 8
+    },
+    {
+      "id": "cart-drawer-and-checkout-flow",
+      "title": "Cart Drawer, Stock Reservations, and Checkout Flow",
+      "category": "04-checkout-payments",
+      "path": "docs/04-checkout-payments/cart-drawer-and-checkout-flow.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/cart-drawer-and-checkout-flow.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "f49cc07012435195",
+      "chunk_count": 8
+    },
+    {
+      "id": "gift-cards-and-store-credit-wallet",
+      "title": "Digital Gift Cards and Multi-Currency Customer Wallet",
+      "category": "04-checkout-payments",
+      "path": "docs/04-checkout-payments/gift-cards-and-store-credit-wallet.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/gift-cards-and-store-credit-wallet.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "4f6ff012890e5728",
+      "chunk_count": 7
+    },
+    {
+      "id": "markets-multi-currency-and-pricing",
+      "title": "Markets, Multi-Currency Catalogs, Price Rounding, and B2B Pricing",
+      "category": "04-checkout-payments",
+      "path": "docs/04-checkout-payments/markets-multi-currency-and-pricing.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/markets-multi-currency-and-pricing.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "349355654715e574",
+      "chunk_count": 8
+    },
+    {
+      "id": "payment-gateways-and-express-checkout",
+      "title": "Payment Gateways, Express Checkout, and Gateway Fees",
+      "category": "04-checkout-payments",
+      "path": "docs/04-checkout-payments/payment-gateways-and-express-checkout.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/payment-gateways-and-express-checkout.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "d2d77c29b3419576",
+      "chunk_count": 8
+    },
+    {
+      "id": "shipping-and-tax-engine",
+      "title": "Shipping Profiles, Delivery Estimates, and the 249-Country Go Tax Engine",
+      "category": "04-checkout-payments",
+      "path": "docs/04-checkout-payments/shipping-and-tax-engine.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/shipping-and-tax-engine.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "c538aef1f4edc550",
+      "chunk_count": 7
+    },
+    {
+      "id": "discounts-abandoned-carts-and-automations",
+      "title": "Discounts, Abandoned Cart Recovery, Customer Segments, and Lifecycle Emails",
+      "category": "05-orders-marketing",
+      "path": "docs/05-orders-marketing/discounts-abandoned-carts-and-automations.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/05-orders-marketing/discounts-abandoned-carts-and-automations.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "1659c6a51befbd9f",
+      "chunk_count": 7
+    },
+    {
+      "id": "draft-orders-and-manual-invoicing",
+      "title": "Draft Orders (B2B Quotes) and Unified Hosted Invoice Payment",
+      "category": "05-orders-marketing",
+      "path": "docs/05-orders-marketing/draft-orders-and-manual-invoicing.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/05-orders-marketing/draft-orders-and-manual-invoicing.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "7676c5741c9e520e",
+      "chunk_count": 7
+    },
+    {
+      "id": "orders-fulfillment-couriers-and-returns",
+      "title": "Orders, Manual Fulfillment, Courier Integrations, Returns, and Refunds",
+      "category": "05-orders-marketing",
+      "path": "docs/05-orders-marketing/orders-fulfillment-couriers-and-returns.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/05-orders-marketing/orders-fulfillment-couriers-and-returns.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "8cf819af7008acda",
+      "chunk_count": 8
+    },
+    {
+      "id": "apps-marketplace-and-first-party-apps",
+      "title": "Merchant Apps Marketplace and First-Party Apps Architecture",
+      "category": "06-apps-developers",
+      "path": "docs/06-apps-developers/apps-marketplace-and-first-party-apps.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/06-apps-developers/apps-marketplace-and-first-party-apps.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "41f0662ed4c4622f",
+      "chunk_count": 8
+    },
+    {
+      "id": "webhooks-and-merchant-api-keys",
+      "title": "Outbound Webhooks, Signature Verification, and Scoped API Keys",
+      "category": "06-apps-developers",
+      "path": "docs/06-apps-developers/webhooks-and-merchant-api-keys.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/06-apps-developers/webhooks-and-merchant-api-keys.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "eed2c16207f1bf6a",
+      "chunk_count": 7
+    },
+    {
+      "id": "chatbot-rag-and-agent-integration",
+      "title": "AI Agent, llms.txt, and Support Chatbot RAG Integration Guide",
+      "category": "07-ai-support-guide",
+      "path": "docs/07-ai-support-guide/chatbot-rag-and-agent-integration.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/07-ai-support-guide/chatbot-rag-and-agent-integration.md",
+      "last_verified": "2026-12-17",
+      "content_hash": "a0c476af6cc375fc",
+      "chunk_count": 8
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "ai-cart-docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hivezar (ai-cart) AI-agent and RAG documentation repository (pure Markdown + llms.txt + rag/chunks.jsonl).",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "sync:theme": "node scripts/sync-theme-reference.mjs",
+    "build": "node scripts/build-ai-docs.mjs",
+    "validate": "node scripts/build-ai-docs.mjs --check",
+    "sync-and-build": "npm run sync:theme && npm run build"
+  }
+}

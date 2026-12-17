@@ -1,0 +1,59 @@
+# Hivezar (AI Cart)
+
+> Multi-tenant global e-commerce SaaS platform spanning Quarkus 4 (`ai-cart-api`), Next.js 16 Dashboard (`ai-cart-dashboard`), Next.js 16 Storefront (`ai-cart`), Go Tax Engine (`ai-cart-tax-service`), Go Subscriptions (`ai-cart-subscription`), and Go Media Processor (`ai-cart-media-process`).
+
+All monetary calculations use integer cents without implicit `"USD"` currency fallbacks, shop data is isolated via PostgreSQL Row-Level Security (`NOBYPASSRLS`), and storefront design/layout is powered by a 5-layer Theme Engine (`schema_version = 8`).
+
+## AI-Ready Bundles
+
+- [Full Documentation Bundle (Single File)](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/llms-full.txt): Complete merged knowledge base across all domains for 1-URL AI agent context.
+- [Theme Builder & Storefront Specialist Bundle](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/llms-theme-builder.txt): Focused bundle covering the 5-layer Theme Engine, 63 sections, 56 blocks, 16 setting types, Copilot v2, SEO/JSON-LD, and RTL.
+- [RAG Chunks (JSONL)](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/rag/chunks.jsonl): Pre-split semantic chunks (~500-800 tokens each) with metadata for vector databases and merchant support chatbots.
+- [RAG Manifest (JSON)](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/rag/manifest.json): Document inventory, hashes, and chunk counts for incremental RAG syncing.
+
+## Platform, Tenancy, Domains & Billing
+
+- [Subscription Plans, Multi-Currency Tariffs, Storage Buckets & Resource Quotas](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/plans-billing-and-quotas.md): Segregated billing architecture in ai-cart-subscription, multi-currency plan and addon pricing, public vs. private Cloudflare R2 storage buckets, and unified TenantQuotaService enforcement.
+- [Hivezar Platform Architecture & Multi-Tenancy Overview](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/platform-overview.md): Overview of Hivezar's polyglot microservices architecture, strict tenant/shop PostgreSQL Row-Level Security isolation, integer-cent monetary processing, and zero-fallback currency contract.
+- [Shops, Custom Domains & Global .well-known File Hosting](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/shops-domains-and-well-known.md): How custom domains, DNS health verification, subdomain routing, and direct R2-backed .well-known verification file serving (including Apple Pay domain association) work.
+- [Team Roles, Permissions & 7-Day Invitation Lifecycle](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/team-roles-and-invitations.md): Staff RBAC roles, shop-level permission enforcement, 7-day team invitation expiration rules, and how logged-out, matching, and mismatched email users accept invitations.
+
+## Catalog, Inventory, Digital Goods & Pre-Orders
+
+- [Digital Products, Private R2 Storage & Signed Order Downloads](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/digital-products-and-downloads.md): End-to-end lifecycle of DIGITAL and HYBRID products, private R2 bucket isolation, atomic download quota/expiry enforcement, order-scoped email links, and admin grant management.
+- [Multi-Warehouse Inventory, Cart Reservations & Stock Concurrency](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/inventory-warehouses-and-stock.md): Multi-warehouse stock allocation, checkout inventory reservation windows, automatic warehouse reallocation, and concurrent oversell protection returning HTTP 409 issue details.
+- [Pre-Orders, Backorders & Back-in-Stock Waitlist](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/preorders-backorders-and-waitlist.md): How Pre-Order release dates/localized notes, Backorder stock policies, and the Back-in-Stock Notify-Me waitlist with automated restock alerts work.
+- [Products, Variants, Taxonomy & Smart Collections](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/products-variants-and-taxonomy.md): How products, variants, hierarchical product types, attribute specifications, manual and smart collections, and storefront dynamic faceted filtering work.
+- [Product Reviews, Q&A Moderation & Catalog Localization](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/02-catalog/reviews-qa-and-localization.md): Verified customer reviews, Product Q&A moderation and FAQPage schema parity, and database-level multi-language localization rules across storefront and dashboard.
+
+## Theme Builder v8, Sections, Copilot & Storefront
+
+- [Theme Engine 5-Layer Architecture, 18 Page Templates & 108-Theme Catalog (v8)](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/architecture-and-5-layers.md): Complete 5-layer Storefront Theme Engine architecture, 18 editable page templates, locked/singleton core sections, 16 setting types, non-destructive theme switching, and the 108-theme PostgreSQL v8 catalog.
+- [Theme Builder Blocks Reference](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/blocks-reference.md): Exact generated reference of all 56 Theme Builder reusable blocks, app-gated blocks, nested container hierarchies, and typed setting contracts.
+- [Visual Theme Editor Workflow, Saved Presets, Personalization & Copilot v2](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/editor-workflow-presets-and-copilot.md): Real-time Visual Theme Editor postMessage sync, Shopify-style 1-way scroll sync, Undo/Redo, Saved Section Presets, Section Personalization & A/B experiments, Custom CSS, and Storefront Copilot v2.
+- [Global Theme Settings, Header/Footer Chrome Variants, Cards & Sticky Cart Bar](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/global-settings-chrome-and-cards.md): Reference for global Theme Styles (Color Schemes, fonts, button styles, Product Card & StorefrontCard settings), 4 header/footer layouts, 4 selectable language switcher variants, and Sticky Cart Bar coordination.
+- [Theme Builder Sections Reference](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/sections-reference.md): Exact generated reference of all 63 Theme Builder sections across Header (4), Template (55), and Footer (6) groups including settings, ranges, page eligibility, and allowed blocks.
+- [Storefront SEO, JSON-LD Parity, Global RTL & AI Discovery (/llms.txt)](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/seo-jsonld-rtl-and-llms.md): How PageSeoPanel defaults, global shops.seo_noindex/nofollow, metadata/JSON-LD parity, storefront /llms.txt markdown discovery, and global RTL logical CSS work.
+
+## Cart, Checkout, Payments, Gift Cards, Markets & Tax
+
+- [Cart Drawer, Stock Reservations, and Checkout Flow](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/cart-drawer-and-checkout-flow.md): Covers the storefront cart drawer conversion features, server-side financial calculation, optimistic locking resilience, inventory reservation, and full checkout validation flow.
+- [Digital Gift Cards and Multi-Currency Customer Wallet](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/gift-cards-and-store-credit-wallet.md): Explains digital gift card issuance, checkout redemption, refund restoration, store credit wallet balances, and configurable cross-currency wallet conversion fees.
+- [Markets, Multi-Currency Catalogs, Price Rounding, and B2B Pricing](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/markets-multi-currency-and-pricing.md): Covers Hivezar Markets (country/language/currency mapping), dynamic vs. manual exchange rates, MarketPriceRounding, tax display modes, B2B catalogs, and customer tier pricing.
+- [Payment Gateways, Express Checkout, and Gateway Fees](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/payment-gateways-and-express-checkout.md): Details Hivezar's supported payment gateway adapters, per-market payment fees, express wallet checkout (Apple Pay, Google Pay, Stripe Link, PayPal Express), and unified hosted order payment links.
+- [Shipping Profiles, Delivery Estimates, and the 249-Country Go Tax Engine](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/04-checkout-payments/shipping-and-tax-engine.md): Explains Hivezar's shipping profiles, zones, localized rates with delivery day estimates, multi-location parcel routing, and the dedicated 249-country Go tax calculation microservice.
+
+## Orders, Draft Orders, Couriers, Returns & Automations
+
+- [Discounts, Abandoned Cart Recovery, Customer Segments, and Lifecycle Emails](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/05-orders-marketing/discounts-abandoned-carts-and-automations.md): Explains Hivezar promotional discounts, 3-step abandoned cart recovery automation, rule-based customer segments, GDPR-compliant lifecycle email flows, and store analytics.
+- [Draft Orders (B2B Quotes) and Unified Hosted Invoice Payment](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/05-orders-marketing/draft-orders-and-manual-invoicing.md): Covers Hivezar Draft Orders for B2B wholesale, phone, WhatsApp, and social DM quotes—supporting custom non-catalog line items, tax exemptions, Net-N payment terms, idempotent order conversion, and guest-safe pay links.
+- [Orders, Manual Fulfillment, Courier Integrations, Returns, and Refunds](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/05-orders-marketing/orders-fulfillment-couriers-and-returns.md): Documents Hivezar order lifecycle states, manual order creation, multi-courier shipment dispatch and webhooks, customer returns, and refunds including gift-card/wallet restoration.
+
+## Apps Marketplace, First-Party Apps, Webhooks & API Keys
+
+- [Merchant Apps Marketplace and First-Party Apps Architecture](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/06-apps-developers/apps-marketplace-and-first-party-apps.md): Details Hivezar's Shopify-style first-party Apps Marketplace (size_chart, product_options, product_qa), cross-service billing separation between Go ai-cart-subscription and Quarkus snapshots, extension points, and @RequireApp entitlement guards.
+- [Outbound Webhooks, Signature Verification, and Scoped API Keys](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/06-apps-developers/webhooks-and-merchant-api-keys.md): Explains Hivezar outbound webhook subscriptions, HMAC-SHA256 signing (X-Hivezar-Signature), SSRF protection, retry backoff, delivery inspection, and scoped Bearer API keys (hzk_live_*).
+
+## AI Agent & Support Chatbot Integration
+
+- [AI Agent, llms.txt, and Support Chatbot RAG Integration Guide](https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/07-ai-support-guide/chatbot-rag-and-agent-integration.md): Explains how external AI assistants and Hivezar's internal merchant support chatbot consume llms.txt, llms-theme-builder.txt, llms-full.txt, rag/chunks.jsonl, and rag/manifest.json for grounded, zero-hallucination answers.
