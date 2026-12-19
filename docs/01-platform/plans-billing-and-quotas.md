@@ -81,6 +81,7 @@ All monetary values are stored in integer minor units with ISO-4217 exponent awa
 ## Limits, Constraints & Edge Cases
 
 - **No-Active-Plan State**: Add-on purchase triggers are disabled when no active tariff exists, and quotas show `0` rather than `∞` (unlimited sentinel `-1` applies only to active plans).
+- **Downgrade Quota Enforcement & Pay-Before-Activate**: Plan changes validate live `TenantUsageCounter` metrics against target plan limits (`subscription.downgrade.quota_exceeded` blocks downgrades whenever shops, products, storage, or any other capped resource exceeds the lower tier). Upgrades requiring payment beyond wallet balance stay on the current plan via a `DRAFT` checkout invoice (`target_plan_id`) and activate only once settled. Proration credit is strictly capped to the net actually-paid tariff amount on the current cycle.
 - **Order Commission Accuracy**: `getTenantConsumption` computes billable volume strictly in contracted `sub.currencyCode` (fail-closed if missing/invalid FX) across placed orders in the `created_at` `[start, end)` window regardless of payment status (excluding cancelled orders unless `include_cancelled_orders = true`), subtracting refunds and gift card redemptions (`gift_card_paid_cents`).
 - **Single-File Limit**: Media uploads enforce `MediaService.MAX_SINGLE_FILE_BYTES`; `.well-known` files cap at `65,536` bytes.
 - **Self-Recovery Uploads**: `KYC` and `MANUAL_PAYMENT` presigns require strict tenant key prefixes (`tenants/{tenantId}/payments/manual/`) and reject raw HTTP URLs.
