@@ -2,60 +2,134 @@
 
 > Full verified merchant, architecture, API, and troubleshooting corpus for AI agents.
 > Source Index: https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/llms.txt
-> Document Count: 26
+> Document Count: 27
 
 ---
+<!-- BEGIN DOC: billing-invoices-kyc-and-referrals | SOURCE: https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/billing-invoices-kyc-and-referrals.md | CATEGORY: 01-platform -->
+
+# Billing V2 Invoices, Deferred KYC, Unified Settlement & Referral Commissions
+
+## Invoice Categories & Strict Separation
+
+Every invoice carries an explicit `invoice_category` column:
+
+| Category | Description | Eligible for Referral Commission? |
+|---|---|---|
+| `TARIFF_PLAN` | Recurring plan renewals, upgrades, and downgrades | **Yes** (`max(0, total_cents - tax_cents)`) |
+| `ORDER_COMMISSION` | Separate metered commission cycle invoice | No (`0%`) |
+| `ADDON` | Quota add-on packages (one-time or recurring) | No (`0%`) |
+| `APP_SUBSCRIPTION` | Paid first-party app subscriptions | No (`0%`) |
+| `WALLET_TOPUP` | Prepaid credit wallet top-ups | No (`0%`) |
+| `MANUAL` | Admin-issued manual charges | No (`0%`) |
+
+## Invoice Status Lifecycle
+
+- `DRAFT`: Voluntary prepay checkouts (`PLAN_UPGRADE`, `INSTANT_ADDON`, `APP_SUBSCRIPTION`, `CREDIT_TOP_UP`) are created as `DRAFT` with `dunning_eligible = false` and **are payable directly** by the merchant via Wallet, Voucher, Stripe, or Manual Payment. Admin-created `MANUAL_CHARGE` `DRAFT` invoices are **not** payable until finalized to `OPEN`.
+- `OPEN`: Finalized and payable.
+- `PAST_DUE`: Overdue past `due_date`.
+- `REMINDER`: Dunning reminder stage sent (`dunning_eligible = true` only).
+- `INKASO`: Day-14 overdue stage — applies `BILLING_INKASO` hold into `tenant_enforcement_holds` (`dunning_eligible = true` only).
+- `PAID`: Settled and immutable (`cash_paid_cents + credit_applied_cents`). Triggers fulfillment and tariff-only referral commission accrual.
+- `VOID` / `UNCOLLECTIBLE`: Closed without payment; not payable.
+- `REFUNDED`: Refunded invoice state (reverses referral commission proportionally when applicable).
+
+## Dunning Isolation
+
+Only committed obligations (`dunning_eligible = true`: `SUBSCRIPTION_CYCLE`, `ORDER_COMMISSION_CYCLE`, `ADDON_RENEWAL`, `APP_RENEWAL`, `OVERDRAFT_RECOVERY`, `MANUAL_CHARGE`) ever progress through `PAST_DUE -> REMINDER -> INKASO`. Abandoned voluntary checkouts (`PLAN_UPGRADE`, `INSTANT_ADDON`, `APP_SUBSCRIPTION`, `CREDIT_TOP_UP`) never suspend a live store.
+
+## Unified Settlement & Payment Channels
+
+All payment channels settle cleanly with row-level locking and idempotency:
+- **Wallet Credit**: Uppercase currency-normalized accounts with `SELECT` before `INSERT ... ON CONFLICT DO NOTHING`. Cannot settle `CREDIT_TOP_UP` invoices with wallet funds.
+- **Cash Vouchers**: 128-bit CSPRNG codes (40 chars), fail-closed FX conversion on cross-currency redemption, tenant ownership checks (`issued_for_tenant_id`).
+- **Manual Bank / MFS Payments**: Same-tenant ownership guard, FX fee charged strictly when `srcCurrency != dstCurrency`, server-computed `original_currency_cents`, partial unique index preventing duplicate `PENDING_APPROVAL` rows per invoice, atomic `WHERE status = 'PENDING_APPROVAL'` guard on review, and strict private R2 receipt prefix validation (`tenants/{tenantId}/payments/manual/`).
+- **Stripe Checkout & Webhooks**: ISO-4217 minor-unit conversion (`ToStripeMinorUnits`), open-session reuse with deterministic `IdempotencyKey`, fail-closed signature verification outside dev/test, `MarkProcessed` called strictly after commit (transient errors return HTTP `500` so Stripe retries), and automatic handling of `invoice.payment_action_required`, `customer.subscription.deleted`, and `charge.dispute.created`.
+- **Admin Mark-Paid**: Immutable `PAID` guard, automatic post-paid fulfillment for `CREDIT_TOP_UP`, `OVERDRAFT_RECOVERY`, `INSTANT_ADDON`, and `APP_SUBSCRIPTION`, and scoped auto-unblock of `BILLING_INKASO` only when dues clear.
+
+## Deferred KYC Lifecycle
+
+- Pure trial users (0 stores, 0 purchases) start with `kyc_required = false` and `kyc_deadline_at = NULL`.
+- Creating the first store or making the first purchase sets `kyc_required = true` and starts a single 20-day grace window.
+- Auto-archival on Day 20 explicitly **excludes** `kyc_status = 'PENDING'` (submissions awaiting admin review).
+- Both `ReviewKYC` and `UpdateKYCByAdmin` emit `KYC_VERIFIED` outbox events when status transitions to `APPROVED`.
+- Quarkus auto-restores **only** shops held by `KYC_EXPIRED` when KYC is verified.
+
+## Referral Commission Ledger
+
+- **Tariff-only eligibility**: Partners earn strictly on paid `TARIFF_PLAN` invoices (`eligible = max(0, total_cents - tax_cents)`), using half-up integer rounding.
+- **Zero rate preserved**: A `0%` contract rate is strictly preserved (never overwritten with a default percentage).
+- **Frozen USD settlement ledger**: Both `referral_commissions` and `referral_payout_claims` persist frozen `usd_amount_cents` calculated at accrual/claim time using fail-closed FX rates. Approving, rejecting, or settling non-USD claims always debits/refunds the frozen `usd_amount_cents` value.
+- **Strict partner tenant isolation**: Referral partner queries filter strictly by `referral_id` before status filters or pagination.
+
+<!-- END DOC: billing-invoices-kyc-and-referrals -->
+
+---
+
 <!-- BEGIN DOC: plans-billing-and-quotas | SOURCE: https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/plans-billing-and-quotas.md | CATEGORY: 01-platform -->
 
 # Subscription Plans, Multi-Currency Tariffs, Storage Buckets & Resource Quotas
 
 ## Overview
 
-Hivezar strictly separates **commercial subscription billing** (handled by `ai-cart-subscription` in Go) from **runtime commerce enforcement** (handled by `ai-cart-api` via read-side snapshot tables). Every tenant has resource quotas (storage, AI tokens, products, staff, etc.) enforced synchronously against PostgreSQL usage counters.
+Hivezar strictly separates **commercial subscription billing** (`ai-cart-subscription` in Go) from **runtime commerce enforcement** (`ai-cart-api` in Quarkus via read-side snapshot tables). Under Billing System V2, access control, invoicing, deferred KYC, and quota enforcement follow fail-closed multi-tenant guarantees.
 
 ## Core Business Logic & Rules
 
 ### Control Plane (`ai-cart-subscription`) vs. Data Plane (`ai-cart-api`)
 - **`ai-cart-subscription` (Control Plane)** owns:
   - Plans, tariffs, addons, and app catalogs (`app_catalog`, `app_plans`, `plan_prices`, `addon_prices`, `app_plan_prices`).
-  - **Multi-currency pricing**: Base prices are never embedded on plan/addon master rows; instead, 1-to-many currency price rows store `(plan_id, currency)` in integer `price_cents` (no silent `"USD"` fallback).
-  - Customer invoices, KYC verification documents, credits, coupons, and Stripe/manual subscription renewals.
+  - **Strict same-currency onboarding**: New tenants select their currency from active tariff currencies and receive the lowest-price active plan in that exact currency (no USD fallback; returns `422` if missing).
+  - **Tenant currency lock**: Organization currency cannot be changed (`409 business.tenant.currency.locked`) once a subscription snapshot or billing history exists.
+  - **Separated invoice categories**: `TARIFF_PLAN`, `ORDER_COMMISSION`, `ADDON`, `APP_SUBSCRIPTION`, `WALLET_TOPUP`, and `MANUAL`.
+  - **Dual-mode billing**: `LOCAL` vs. `STRIPE_SUBSCRIPTION` (mutually exclusive — the Go renewal worker filters `WHERE billing_mode = 'LOCAL'`).
   - **Transactional Outbox Sync**: State transitions push signed snapshots over `@InternalSecurity` into Quarkus `public.tenant_subscription_snapshots` and `public.shop_app_snapshots`.
-- **`ai-cart-api` (Data Plane)** reads those local snapshots with zero network hops during normal requests via `TenantQuotaService`.
+- **`ai-cart-api` (Data Plane)** reads those local snapshots with zero network hops during normal requests via `TenantQuotaService` and `AccessEnforcementService`.
 
-### Public vs. Private Cloudflare R2 Storage & Quota Tracking
-Hivezar uses two distinct R2 buckets:
-1. **Public CDN Bucket (`assets`)**: Stores public product photography, theme thumbnails, CSS, fonts, and `.well-known` verification files (`file_storage` rows).
-2. **Private Bucket (`PRIVATE_BUCKET_NAME=storage`)**: Stores sensitive files that must **never** be publicly downloadable via CDN URL:
-   - `DigitalAsset` (`digital_assets`) — purchased downloadable files.
-   - `TENANT_DOCUMENT` — merchant KYC verification files.
-   - `INVOICE_*` — generated invoice PDFs.
-   - `MANUAL_PAYMENT` — customer bank transfer / manual payment proof uploads.
-- **Short-Lived Presigned Downloads**: Files in the private bucket are served exclusively through authorized presigned download URLs generated on demand by `ai-cart-media-process` (for example, `POST /admin/media/presign-tenant-download` in `ai-cart-api` with 120-second URL expiry and strict tenant/shop key prefix validation).
-- **Unified Quota Accounting (`TenantQuotaService`)**: Storage consumption reconciles across **both** `file_storage` (including `well_known` entries) and `digital_assets`. Both uploads check `assertCanUseStorage(tenantId, sizeBytes)` before confirming creation and decrement storage cleanly on deletion.
+### Composable Multi-Reason Holds (Tenant & Shop)
+- **Tenant holds (`tenant_enforcement_holds`)**: `BILLING_INKASO`, `SUBSCRIPTION_EXPIRED`, `KYC_EXPIRED`, `ADMIN_SUSPENDED`, `FRAUD_HOLD`, `CHARGEBACK_HOLD`.
+  - Derived precedence: `HARD_SUSPENDED` > `BILLING_FROZEN` > `KYC_RESTRICTED` > `ACTIVE`.
+  - Auto-lift is strictly scoped: paying an `INKASO` invoice lifts **only** `BILLING_INKASO` and never clears manual `ADMIN_SUSPENDED`, `FRAUD_HOLD`, or `CHARGEBACK_HOLD`.
+- **Shop holds (`shop_enforcement_holds`)**: `MERCHANT_PAUSED`, `KYC_EXPIRED`, `ADMIN_SUSPENDED`.
+  - Derived `shops.access_status`: `ADMIN_SUSPENDED` > `KYC_ARCHIVED` > `PAUSED` > `ACTIVE`.
+  - `KYC_VERIFIED` auto-restores **only** shops held for `KYC_EXPIRED`, never touching `ADMIN_SUSPENDED` or `MERCHANT_PAUSED` shops.
+- **Cross-stack enforcement**:
+  - Storefront (`ai-cart`): Returns branded HTTP **`503 Service Unavailable`** (`/store-unavailable`) with `Retry-After: 3600`, `Cache-Control: no-store`, and `X-Robots-Tag: noindex, nofollow`. `/robots.txt` returns `Disallow: /`. Unknown domains still return `404`.
+  - Public APIs, cart `confirmOrder`, draft quotes, hosted order payments, API keys, and outbound webhooks are blocked/paused while a store or tenant is unavailable.
+  - Merchant dashboard writes return `403 business.store.read_only` under account holds (reads remain allowed; `MERCHANT_PAUSED` still permits merchant preparation writes).
+  - Self-recovery uploads (`KYC`, `MANUAL_PAYMENT`) through `/admin/media/presign-tenant` remain exempt from block/quota checks so blocked merchants can resolve holds.
+
+### ISO-4217 Minor-Unit Money Math
+All monetary values are stored in integer minor units with ISO-4217 exponent awareness (`0` decimals for `JPY`/`KRW`/`VND`/`CLP`, `3` decimals for `KWD`/`BHD`/`OMR`/`JOD`/`TND`, `2` decimals default) across Go (`internal/pkg/money`), `web-admin`, and `ai-cart-dashboard`. No read, display, email, invoice, or payment path ever defaults missing currency to `"USD"`.
+
+### Public vs. Private Cloudflare R2 Storage & Byte-Exact Quota Tracking
+1. **Public CDN Bucket (`assets`)**: Public product images, theme assets, CSS, fonts, and `.well-known` verification files.
+2. **Private Bucket (`PRIVATE_BUCKET_NAME=storage`)**: `DigitalAsset`, `TENANT_DOCUMENT` (KYC), `INVOICE_*` PDFs, and `MANUAL_PAYMENT` proofs. Served exclusively via short-lived presigned URLs.
+3. **Byte-Exact Quota Accounting (`TenantQuotaService`)**:
+   - Tracks `storage_used_bytes` (exact `BIGINT`) alongside `storage_used_mb` across both `file_storage` and `digital_assets`.
+   - Enforces `trialEndsAt` and `currentPeriodEnd` in `isSubscriptionActive`.
+   - Caps add-on consumption independently (`available = max(0, monthlyLimit - monthlyUsed) + max(0, addonLimit - addonUsed)`) so overflow never shrinks next month's base allowance.
+   - Uses atomic `INSERT ... ON CONFLICT (tenant_id) DO NOTHING` for counter creation and keyset-paginated batches of 100 in `reconcileAllTenants`.
+   - Excludes archived shops (`archived_at IS NULL`) from active shop count.
 
 ## Merchant Configuration
 
-- **Subscription & Billing**: Workspace Owners manage plan upgrades, currency selection, invoices, KYC uploads, and addons from billing/subscription settings.
-- **Storage Management** (`/store/[shopId]/media`, `/store/[shopId]/products`): Deleting unused media assets or digital assets immediately frees quota in `TenantUsageCounter`.
-
-## Customer Experience
-
-Customers never interact with tenant billing; however, their digital downloads and payment receipts inherit the private-bucket security model (temporary signed URLs rather than leakable static CDN paths).
+- **Billing Overview** (`/account/billing`): Displays current plan (or explicit **No Active Plan** when no tariff exists — never `"Free Trial"`, `"Free Plan"`, or fake `∞` quotas), overdue invoices including `REMINDER` and `INKASO`, active add-ons, credit wallet balances, and direct payment actions.
+- **KYC Verification** (`/account/kyc`): Deferred for pure trial users (`kyc_required = false`). Creating the first store or making the first purchase sets `kyc_required = true` and starts a single 20-day grace window. Pending reviews (`PENDING`) pause auto-archival.
 
 ## Limits, Constraints & Edge Cases
 
-- **Blocked or Suspended Snapshots**: When `tenant_subscription_snapshots.is_blocked = true` or `status IN ('SUSPENDED', 'CANCELLED', 'EXPIRED')`, `TenantQuotaService` blocks write/consumption operations with localized errors (`business.subscription.blocked` / `business.subscription.required`).
-- **Single-File Limit**: Media uploads enforce `MediaService.MAX_SINGLE_FILE_BYTES`, while `.well-known` files cap at `65,536` bytes.
-- **Strict Key Prefix Enforcement**: Private presign endpoints reject raw HTTP/HTTPS CDN URLs and cross-tenant keys with HTTP `400 Bad Request`.
+- **No-Active-Plan State**: Add-on purchase triggers are disabled when no active tariff exists, and quotas show `0` rather than `∞` (unlimited sentinel `-1` applies only to active plans).
+- **Order Commission Accuracy**: `getTenantConsumption` computes billable volume strictly in contracted `sub.currencyCode` (fail-closed if missing/invalid FX), uses `paid_at` window with exclusive upper bound, excludes sandbox test orders (`is_test_order = true`) and gift card redemptions (`gift_card_paid_cents`), and subtracts refunds.
+- **Single-File Limit**: Media uploads enforce `MediaService.MAX_SINGLE_FILE_BYTES`; `.well-known` files cap at `65,536` bytes.
+- **Self-Recovery Uploads**: `KYC` and `MANUAL_PAYMENT` presigns require strict tenant key prefixes (`tenants/{tenantId}/payments/manual/`) and reject raw HTTP URLs.
 
 ## FAQ & Troubleshooting
 
-**Q: Can I leak my digital download PDFs or KYC files by guessing the public CDN URL?**  
-A: No. Digital assets, invoices, KYC documents, and manual payment proofs are stored exclusively in the private `storage` bucket (`PRIVATE_BUCKET_NAME=storage`), unreachable from the public CDN domain, and require server-validated short-lived R2 signatures.
+**Q: Why did my store return HTTP 503 instead of 404?**  
+A: An active hold (billing `INKASO`, expired subscription, expired KYC, admin suspension, or merchant pause) returns SEO-safe `503 Service Unavailable` with `Retry-After: 3600` and `noindex` so search engines do not permanently de-index your domain.
 
-**Q: Does deleting a product's digital file free up my plan storage quota?**  
-A: Yes. `DigitalAssetDeliveryService.deleteAsset` decrements `TenantUsageCounter` via `tenantQuotaService.decrementStorage(...)` and deletes the R2 key from the private bucket.
+**Q: Why did paying my overdue invoice not lift my store suspension?**  
+A: Paying an overdue `INKASO` invoice automatically lifts only `BILLING_INKASO`. If an independent `ADMIN_SUSPENDED`, `FRAUD_HOLD`, `CHARGEBACK_HOLD`, or `KYC_EXPIRED` hold is also active, it must be resolved separately via KYC approval or Support.
 
 <!-- END DOC: plans-billing-and-quotas -->
 
@@ -503,8 +577,8 @@ In Hivezar, a Storefront Theme (`schema_version = 8`) is a complete 5-layer blue
 ## Core Business Logic & Rules
 
 ### The 5 Theme Layers
-1. **Layer 1 — Design Tokens (`styles.light` / `styles.dark`)**: Color tokens (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `border`), fonts (`fontSans`, `fontSerif`, `fontMono`), `heading_font`, `heading_weight`, `heading_transform`, `radius`, `letter_spacing`, shadow scale, `cookie_banner` style, and `custom_css`.
-2. **Layer 2 — Global Component Variants (`ui_chrome`, `product_card`, `cards`)**: Global styling presets for buttons (`default`, `pill`, `sharp`, `outline-minimal`), section spacing rhythm (`compact`, `comfortable`, `spacious`), card surface/image fit/hover behavior, and product card configuration (`aspect_ratio`, `text_alignment`, `badge_style`, `add_to_cart_style`, swatches, vendor, ratings, quick view, compare).
+1. **Layer 1 — Design Tokens (`styles.light` / `styles.dark`)**: Color tokens (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `border`), fonts chosen exclusively from our **35 self-hosted CDN fonts** (`fontSans`, `fontSerif`, `fontMono`, including `Noto Sans Arabic`), `heading_font`, `heading_weight`, `heading_transform`, `radius`, `letter_spacing`, shadow scale, `cookie_banner` style, and `custom_css`.
+2. **Layer 2 — Global Component Variants (`ui_chrome`, `product_card`, `cards`)**: Global styling presets for buttons (`default`, `pill`, `sharp`, `outline-minimal`), section spacing rhythm (`compact`, `comfortable`, `spacious`), `<StorefrontCard>` appearance (`cards`: `radius`, `border`, `shadow`, `padding`, `image_fit`, `hover_effect`), and product card configuration (`card_style`, `card_density`, `aspect_ratio`, `image_fit`, `image_padding`, `text_alignment`, `title_lines`, `badge_style`, `show_stock_badge`, `add_to_cart_style`, swatches, vendor, ratings, review count, key specs, wishlist, quick view, compare, `columns_desktop`/`columns_mobile`).
 3. **Layer 3 — Structural Group Blueprints (`headerSections`, `footerSections`)**:
    - **Header Group**: `announcement_bar`, `mini_header`, `site_header`, `category_nav_bar`.
    - **Footer Group**: `service_highlight`, `footer`, `footer_utility`, `divider`, `mobile_bottom_nav`.
@@ -540,8 +614,8 @@ In Hivezar, a Storefront Theme (`schema_version = 8`) is a complete 5-layer blue
 
 ## Limits, Constraints & Edge Cases
 
-- **Range `step` alignment**: Numeric `range` settings enforce `min + k * step` strictly via Zod (`buildRangeSchema`), Copilot `layout-validator.ts`, and theme catalog CI checks (e.g. `banner.desktop_height` requires multiples of `5` between `15` and `100`).
-- **Single-block `banner` rule**: Whenever a `banner` section contains only **1 block**, `settings.layout` must be `"five"` (single full-bleed hero tile).
+- **Range `step` alignment**: Numeric `range` settings enforce `min + k * step` strictly via Zod (`buildRangeSchema`), Copilot `layout-validator.ts`, and theme catalog CI checks (e.g. `banner.desktop_height` requires multiples of `5` between `15` and `100`, and `banner.overlay_opacity` requires multiples of `5` between `0` and `85`).
+- **`banner` 12-layout rules**: `banner` supports **12 layouts** (`five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six`, `two_col_equal`, `four_col`, `split_hero`, `editorial_cards`), 9-point `content_alignment`, `grid_gap`, `mobile_layout`, `mobile_content_placement`, `overlay_type` + `overlay_opacity`, `text_tone`, `content_surface`, `heading_tag`, `heading_size`, `priority_loading`, plus per-block `focal_point`, `tag_style`, `text_tone_override`, HLS video playback, and up to 2 `_banner_button` CTAs (`link`, `variant`, `size`). Single-block `banner` sections must use `"five"`, `"split_hero"`, or `"editorial_cards"`.
 - **Zero classpath theme JSONs**: `ThemeRepository` lists lightweight `ThemeSummaryDTO` rows (`thumbnail_url` + `preview_meta`, omitting heavy `default_layouts`).
 
 ## FAQ & Troubleshooting
@@ -587,13 +661,14 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `text` | Text | `text` | `Shop Now!` | — |
+| `link` | Link | `url` | — | — |
 | `variant` | Variant | `select` | `default` | options: `default`, `secondary`, `link`, `destructive`, `outline`, `ghost` |
-| `position` | Position | `select` | `center` | options: `center`, `left`, `right` |
+| `size` | Size | `select` | `default` | options: `sm`, `default`, `lg` |
 
 ### Banner image (`_banner_image`)
 
 - **Required App**: None (core)
-- **Allowed Nested Blocks**: `_banner_button` (max 1)
+- **Allowed Nested Blocks**: `_banner_button` (max 2)
 
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
@@ -604,11 +679,14 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | `media_mobile_image_id` | Mobile Image | `media_image` | `""` | — |
 | `link` | Link | `url` | — | — |
 | `zoom` | Zoom on hover | `checkbox` | `false` | — |
+| `focal_point` | Image focal point | `select` | `center` | options: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `text_tone_override` | Text tone override | `select` | `inherit` | options: `inherit`, `light`, `dark` |
+| `tag_style` | Tag / Eyebrow style | `select` | `pill_glass` | options: `pill_glass`, `pill_solid`, `eyebrow`, `outline` |
 
 ### Banner video (`_banner_video`)
 
 - **Required App**: None (core)
-- **Allowed Nested Blocks**: `_banner_button` (max 1)
+- **Allowed Nested Blocks**: `_banner_button` (max 2)
 
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
@@ -619,6 +697,9 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | `media_image_id` | Poster | `media_image` | `""` | — |
 | `media_mobile_image_id` | Mobile Poster / Image | `media_image` | `""` | — |
 | `link` | Link | `url` | — | — |
+| `focal_point` | Video / Poster focal point | `select` | `center` | options: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `text_tone_override` | Text tone override | `select` | `inherit` | options: `inherit`, `light`, `dark` |
+| `tag_style` | Tag / Eyebrow style | `select` | `pill_glass` | options: `pill_glass`, `pill_solid`, `eyebrow`, `outline` |
 
 ### Brand / Seller Item (`_brand_item`)
 
@@ -1293,11 +1374,11 @@ The Visual Theme Editor (`/store/[shopId]/theme-editor`) embeds the live storefr
 
 ### Storefront Copilot v2 (`storefront-agent`)
 - **4 Intent Tiers (`classifyStorefrontIntent`)**: Routes prompts cleanly for speed and token efficiency:
-  1. `style_tweak`: Direct `patch_theme_tokens` + `generate_color_palette` CSS variable patches (`0ms` live apply).
+  1. `style_tweak`: Direct `patch_theme_tokens` + `generate_color_palette` CSS variable patches (`0ms` live apply), grounded in `fontSans` / `fontSerif` / `fontMono` tokens from `use-storefront-copilot.tsx`.
   2. `full_retheme`: Deterministic 6-seed palette expansion (`expandSixSeedPalette`, zero extra LLM calls).
   3. `surgical_edit`: Scoped single-section/block context (`patch_section`, `patch_block`, `patch_theme_tokens`, `design_page_seo`).
-  4. `page_architect`: Full page/section structure (`mutate_structure`, `design_full_page_layout`) grounded in real collections, menus, and media (`formatStoreAssetIndex`).
-- **Self-Healing Validation (`layout-validator.ts`)**: Rejects disallowed page sections, enforces block `limit` caps, auto-nests misplaced Level-1 blocks into compatible containers, clamps and snaps `range` values to `step`, sanitizes CSS/HTML, and respects `locked: true` sections.
+  4. `page_architect`: Full page/section structure (`mutate_structure`, `design_full_page_layout`) grounded in real collections, menus, and media (`formatStoreAssetIndex`), including all 12 `banner` layouts, `cards.*`, and `product_card.*`.
+- **Self-Hosted Font Enforcement & Self-Healing Validation (`theme-style-validator.ts` & `layout-validator.ts`)**: Copilot prompts list all **35 self-hosted CDN fonts** (`CURATED_CDN_FONT_NAMES`), and `sanitizeHostedFontStack` sanitizes any hallucinated/unhosted LLM font back to verified CDN or system fallbacks. `layout-validator.ts` rejects disallowed page sections, enforces block `limit` caps, permits single-block banners for `"five"`, `"split_hero"`, and `"editorial_cards"`, auto-nests misplaced Level-1 blocks into compatible containers, clamps and snaps `range` values to `step`, sanitizes CSS/HTML, and respects `locked: true` sections.
 - Protected by `PERMISSION.THEME_EDIT` and subscription AI token quotas (`validateSubscriptionAndUsage`).
 
 ## Merchant Configuration
@@ -1339,15 +1420,23 @@ Global styling and persistent storefront chrome ensure brand consistency across 
 
 ### Global Theme Styles (`apply-theme.ts` & `globals.css`)
 - **Color Modes & Reusable `ColorScheme`s**: Themes define full `light` and `dark` token sets plus named `color_schemes` assignable per section via `SectionFrame`. Header bars (`mini_header`, `announcement_bar`) defer to `SectionFrame` palette tokens whenever an explicit `section.style.colorScheme` is assigned.
-- **Typography & On-Demand R2 Fonts (`theme-font-registry.ts`)**: Theme fonts (including Bunny-sourced and Noto Sans Arabic WOFF2 families hosted on R2) load on demand via `ReactDOM.preload` + `ThemeFontLoader` (`adoptedStyleSheets`) so unused font families never bloat initial load or trigger inline `<style>` hydration mismatches.
+- **Typography & 35 Self-Hosted CDN Fonts (`apply-theme.ts` & `cdn-fonts.ts`)**: Theme fonts load on demand from `https://cdn.hivezar.com/fonts/<slug>/font.css` via `apply-theme.ts` (`CDN_HOSTED_FONTS`, `getThemeFontPreloadUrls`, `ReactDOM.preload`) + `ThemeFontLoader` (`adoptedStyleSheets`) so unused font families never bloat initial load, never make external Google Fonts network calls, and never trigger inline `<style>` hydration mismatches. Arabic (`Noto Sans Arabic`) preloads `-arabic-<weight>-normal.woff2` subsets cleanly alongside `latin` and `latin-ext`.
 - **UI Chrome Button Styles (`ui_chrome.button_style`)**:
   - `"default"`: Standard theme primary solid buttons.
   - `"pill"`: Full rounded pill geometry.
   - `"sharp"`: Zero corner radius architectural buttons.
-  - `"outline-minimal"`: Minimal bordered transparent primary-variant buttons wired via `--button-default-*` CSS variables in `apply-theme.ts` without mutating built-in shadcn primitives (`src/components/ui/*.tsx`).
+  - `"outline-minimal"`: Minimal bordered transparent primary-variant buttons wired via `--button-default-*` CSS variables in `apply-theme.ts` and unlayered CSS in `globals.css` without mutating built-in shadcn primitives (`src/components/ui/*.tsx`).
 - **Global Cards (`cards.*`) & Product Cards (`product_card.*`)**:
-  - **`cards`** controls shared `StorefrontCard` surfaces (`surface_style`, `border_radius`, `image_fit`, `hover_effect` via `--card-image-fit`, `--card-hover-transform`, `--card-hover-shadow`, `--card-media-hover-scale`), rendering flush media without clipped shadows in carousels or grids.
-  - **`product_card`** governs storewide product tiles: `card_style` (`minimal`, `bordered`, `elevated`, `editorial-overlay`), `aspect_ratio` (`square`, `portrait`, `tall_portrait`, `landscape`, `natural`), `image_fit`, `text_alignment`, `badge_style` (`percentage`, `text`, `none`), `add_to_cart_style` (`icon_on_hover`, `icon_always`, `button_bottom`, `quantity_stepper`, `none`), `show_secondary_image_on_hover`, `show_swatches`, `show_vendor`, `show_rating`, `show_wishlist`, `show_quick_view`, `show_compare`, and `columns_desktop` / `columns_mobile`.
+  - **`cards`** governs every `<StorefrontCard>` surface across the storefront (`radius`, `border`, `shadow`, `padding`, `image_fit`, `hover_effect` via `--card-radius`, `--card-border-width`, `--card-shadow`, `--card-padding`, `--card-image-fit`, `--card-hover-transform`, `--card-hover-shadow`, `--card-media-hover-scale`). Applies consistently across category grids, collection/newsletter banners, `split_hero` and `editorial_cards` banner layouts, featured blogs, service highlights, video reels, testimonials, pricing tiers, reviews, Q&A, auth/contact panels, and primitive icon/stat cards.
+  - **`product_card`** governs storewide product tiles: `card_style` (`minimal`, `bordered`, `elevated`, `editorial-overlay`), `card_density` (`compact`, `comfortable`, `spacious`), `aspect_ratio` (`square`, `portrait`, `tall_portrait`, `landscape`, `natural`), `image_fit`, `image_padding`, `text_alignment`, `title_lines` (`1`, `2`, `3`), `badge_style` (`percentage`, `text`, `none`), `show_stock_badge` (`none`, `out_of_stock_only`, `low_and_out`, `always`), `add_to_cart_style` (`icon_on_hover`, `icon_always`, `button_bottom`, `quantity_stepper`, `none`), `columns_desktop` (2–6), `columns_mobile` (1–2), and booleans `show_secondary_image_on_hover`, `show_vendor`, `show_rating`, `show_review_count`, `show_color_swatches`, `show_key_specs`, `show_wishlist`, `show_quick_view`, `show_compare`.
+
+### 35 Self-Hosted CDN Fonts (`fonts-cdn/dist/fonts`)
+All 35 families below are available in the Theme Editor font picker and enforced by Storefront Copilot v2:
+- **Sans-Serif (16)**: `Inter`, `Plus Jakarta Sans`, `DM Sans`, `Geist`, `Outfit`, `Montserrat`, `Poppins`, `Open Sans`, `Roboto`, `Quicksand`, `Manrope`, `Work Sans`, `Space Grotesk`, `Oxanium`, `Antic`, `Noto Sans Arabic`
+- **Display (2)**: `Syne`, `Cinzel`
+- **Serif (8)**: `Lora`, `Merriweather`, `Playfair Display`, `Source Serif 4`, `Libre Baskerville`, `Cormorant Garamond`, `Instrument Serif`, `Crimson Pro`
+- **Monospace (8)**: `JetBrains Mono`, `Fira Code`, `IBM Plex Mono`, `Source Code Pro`, `Space Mono`, `Roboto Mono`, `Ubuntu Mono`, `Geist Mono`
+- **Handwriting (1)**: `Architects Daughter`
 
 ### Header & Footer Chrome + Language Switcher Variants
 - **4 `site_header` layouts**: `inline-left`, `inline-center`, `stacked`, `centered-stacked`, supporting `sticky_mode` (`always`, `on_scroll_up`, `none`), `transparent_on_home`, 4 Mega Menu modes (`dropdown`, `columns`, `visual_grid`, `tabbed_sidebar`), optional `show_cart_total`, `category_nav_bar`, and `mini_header`.
@@ -1378,7 +1467,7 @@ Global styling and persistent storefront chrome ensure brand consistency across 
 
 ## Limits, Constraints & Edge Cases
 
-- Built-in shadcn UI primitives in `src/components/ui/*.tsx` are never directly modified for theme overrides; styling hooks run cleanly through CSS custom properties, `@layer base`, and call-site classes.
+- Built-in shadcn UI primitives in `src/components/ui/*.tsx` are never directly modified for theme overrides; styling hooks run cleanly through CSS custom properties (`--button-*`, `--card-*`) in unlayered CSS after `@layer base` in `globals.css` (winning cleanly over Tailwind v4 `@layer utilities`) and call-site classes.
 - `sticky_mode` replaces legacy `sticky_header` booleans across all v8 themes.
 
 ## FAQ & Troubleshooting
@@ -1528,12 +1617,23 @@ Every section in Hivezar's Storefront Theme Engine belongs to one or more struct
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `section_width` | Section width | `select` | `page-width` | options: `page-width`, `full-width`, `full-bleed` |
-| `layout` | Layout | `select` | `five` | options: `five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six` |
+| `layout` | Layout | `select` | `five` | options: `five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six`, `two_col_equal`, `four_col`, `split_hero`, `editorial_cards` |
 | `border_radius` | Corner radius | `select` | `lg` | options: `none`, `sm`, `lg`, `xl`, `2xl` |
-| `content_alignment` | Content position | `select` | `bottom-left` | options: `bottom-left`, `middle-left`, `center`, `bottom-center` |
+| `grid_gap` | Tile gap | `select` | `md` | options: `none`, `sm`, `md`, `lg` |
+| `mobile_layout` | Mobile layout | `select` | `stack` | options: `stack`, `grid_2`, `horizontal_scroll` |
 | `desktop_height` | Desktop height | `range` | `45` | min=15, max=100, step=5 svh |
 | `mobile_height` | Mobile height | `range` | `35` | min=15, max=100, step=5 svh |
 | `object_fit` | Image / Media fit | `select` | `object-cover` | options: `object-cover`, `object-contain`, `object-fill`, `object-none`, `object-scale-down` |
+| `priority_loading` | Priority above-the-fold loading (LCP) | `checkbox` | `false` | — |
+| `content_alignment` | Content position | `select` | `bottom-left` | options: `top-left`, `top-center`, `top-right`, `middle-left`, `center`, `middle-right`, `bottom-left`, `bottom-center`, `bottom-right` |
+| `mobile_content_placement` | Mobile content placement | `select` | `overlay` | options: `overlay`, `below_image` |
+| `overlay_type` | Scrim overlay | `select` | `gradient_bottom` | options: `gradient_bottom`, `gradient_left`, `gradient_top`, `solid`, `none` |
+| `overlay_opacity` | Overlay opacity | `range` | `45` | min=0, max=85, step=5 % |
+| `text_tone` | Text tone | `select` | `light` | options: `light`, `dark`, `theme` |
+| `content_surface` | Content box surface | `select` | `none` | options: `none`, `glass`, `solid_card` |
+| `content_max_width` | Content max width | `select` | `md` | options: `sm`, `md`, `lg`, `full` |
+| `heading_tag` | Heading tag (SEO) | `select` | `h2` | options: `h1`, `h2`, `h3` |
+| `heading_size` | Heading scale | `select` | `lg` | options: `sm`, `md`, `lg`, `xl`, `display` |
 | `padding_top` | Top | `range` | `10` | min=0, max=100, step=0.5 px |
 | `padding_bottom` | Bottom | `range` | `10` | min=0, max=100, step=0.5 px |
 

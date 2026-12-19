@@ -51,13 +51,14 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `text` | Text | `text` | `Shop Now!` | — |
+| `link` | Link | `url` | — | — |
 | `variant` | Variant | `select` | `default` | options: `default`, `secondary`, `link`, `destructive`, `outline`, `ghost` |
-| `position` | Position | `select` | `center` | options: `center`, `left`, `right` |
+| `size` | Size | `select` | `default` | options: `sm`, `default`, `lg` |
 
 ### Banner image (`_banner_image`)
 
 - **Required App**: None (core)
-- **Allowed Nested Blocks**: `_banner_button` (max 1)
+- **Allowed Nested Blocks**: `_banner_button` (max 2)
 
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
@@ -68,11 +69,14 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | `media_mobile_image_id` | Mobile Image | `media_image` | `""` | — |
 | `link` | Link | `url` | — | — |
 | `zoom` | Zoom on hover | `checkbox` | `false` | — |
+| `focal_point` | Image focal point | `select` | `center` | options: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `text_tone_override` | Text tone override | `select` | `inherit` | options: `inherit`, `light`, `dark` |
+| `tag_style` | Tag / Eyebrow style | `select` | `pill_glass` | options: `pill_glass`, `pill_solid`, `eyebrow`, `outline` |
 
 ### Banner video (`_banner_video`)
 
 - **Required App**: None (core)
-- **Allowed Nested Blocks**: `_banner_button` (max 1)
+- **Allowed Nested Blocks**: `_banner_button` (max 2)
 
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
@@ -83,6 +87,9 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | `media_image_id` | Poster | `media_image` | `""` | — |
 | `media_mobile_image_id` | Mobile Poster / Image | `media_image` | `""` | — |
 | `link` | Link | `url` | — | — |
+| `focal_point` | Video / Poster focal point | `select` | `center` | options: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `text_tone_override` | Text tone override | `select` | `inherit` | options: `inherit`, `light`, `dark` |
+| `tag_style` | Tag / Eyebrow style | `select` | `pill_glass` | options: `pill_glass`, `pill_solid`, `eyebrow`, `outline` |
 
 ### Brand / Seller Item (`_brand_item`)
 

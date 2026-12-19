@@ -1,6 +1,6 @@
 # Hivezar Theme Builder v8 & Storefront Specialist Bundle
 
-> Complete reference for Theme Builder 5-layer architecture, 60 sections, 53 blocks, 16 setting types, Copilot v2, SEO, and RTL.
+> Complete reference for Theme Builder 5-layer architecture, 63 sections, 56 blocks, 16 setting types, Copilot v2, SEO, and RTL.
 > Source Index: https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/llms.txt
 > Document Count: 7
 
@@ -73,8 +73,8 @@ In Hivezar, a Storefront Theme (`schema_version = 8`) is a complete 5-layer blue
 ## Core Business Logic & Rules
 
 ### The 5 Theme Layers
-1. **Layer 1 — Design Tokens (`styles.light` / `styles.dark`)**: Color tokens (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `border`), fonts (`fontSans`, `fontSerif`, `fontMono`), `heading_font`, `heading_weight`, `heading_transform`, `radius`, `letter_spacing`, shadow scale, `cookie_banner` style, and `custom_css`.
-2. **Layer 2 — Global Component Variants (`ui_chrome`, `product_card`, `cards`)**: Global styling presets for buttons (`default`, `pill`, `sharp`, `outline-minimal`), section spacing rhythm (`compact`, `comfortable`, `spacious`), card surface/image fit/hover behavior, and product card configuration (`aspect_ratio`, `text_alignment`, `badge_style`, `add_to_cart_style`, swatches, vendor, ratings, quick view, compare).
+1. **Layer 1 — Design Tokens (`styles.light` / `styles.dark`)**: Color tokens (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `border`), fonts chosen exclusively from our **35 self-hosted CDN fonts** (`fontSans`, `fontSerif`, `fontMono`, including `Noto Sans Arabic`), `heading_font`, `heading_weight`, `heading_transform`, `radius`, `letter_spacing`, shadow scale, `cookie_banner` style, and `custom_css`.
+2. **Layer 2 — Global Component Variants (`ui_chrome`, `product_card`, `cards`)**: Global styling presets for buttons (`default`, `pill`, `sharp`, `outline-minimal`), section spacing rhythm (`compact`, `comfortable`, `spacious`), `<StorefrontCard>` appearance (`cards`: `radius`, `border`, `shadow`, `padding`, `image_fit`, `hover_effect`), and product card configuration (`card_style`, `card_density`, `aspect_ratio`, `image_fit`, `image_padding`, `text_alignment`, `title_lines`, `badge_style`, `show_stock_badge`, `add_to_cart_style`, swatches, vendor, ratings, review count, key specs, wishlist, quick view, compare, `columns_desktop`/`columns_mobile`).
 3. **Layer 3 — Structural Group Blueprints (`headerSections`, `footerSections`)**:
    - **Header Group**: `announcement_bar`, `mini_header`, `site_header`, `category_nav_bar`.
    - **Footer Group**: `service_highlight`, `footer`, `footer_utility`, `divider`, `mobile_bottom_nav`.
@@ -110,8 +110,8 @@ In Hivezar, a Storefront Theme (`schema_version = 8`) is a complete 5-layer blue
 
 ## Limits, Constraints & Edge Cases
 
-- **Range `step` alignment**: Numeric `range` settings enforce `min + k * step` strictly via Zod (`buildRangeSchema`), Copilot `layout-validator.ts`, and theme catalog CI checks (e.g. `banner.desktop_height` requires multiples of `5` between `15` and `100`).
-- **Single-block `banner` rule**: Whenever a `banner` section contains only **1 block**, `settings.layout` must be `"five"` (single full-bleed hero tile).
+- **Range `step` alignment**: Numeric `range` settings enforce `min + k * step` strictly via Zod (`buildRangeSchema`), Copilot `layout-validator.ts`, and theme catalog CI checks (e.g. `banner.desktop_height` requires multiples of `5` between `15` and `100`, and `banner.overlay_opacity` requires multiples of `5` between `0` and `85`).
+- **`banner` 12-layout rules**: `banner` supports **12 layouts** (`five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six`, `two_col_equal`, `four_col`, `split_hero`, `editorial_cards`), 9-point `content_alignment`, `grid_gap`, `mobile_layout`, `mobile_content_placement`, `overlay_type` + `overlay_opacity`, `text_tone`, `content_surface`, `heading_tag`, `heading_size`, `priority_loading`, plus per-block `focal_point`, `tag_style`, `text_tone_override`, HLS video playback, and up to 2 `_banner_button` CTAs (`link`, `variant`, `size`). Single-block `banner` sections must use `"five"`, `"split_hero"`, or `"editorial_cards"`.
 - **Zero classpath theme JSONs**: `ThemeRepository` lists lightweight `ThemeSummaryDTO` rows (`thumbnail_url` + `preview_meta`, omitting heavy `default_layouts`).
 
 ## FAQ & Troubleshooting
@@ -157,13 +157,14 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `text` | Text | `text` | `Shop Now!` | — |
+| `link` | Link | `url` | — | — |
 | `variant` | Variant | `select` | `default` | options: `default`, `secondary`, `link`, `destructive`, `outline`, `ghost` |
-| `position` | Position | `select` | `center` | options: `center`, `left`, `right` |
+| `size` | Size | `select` | `default` | options: `sm`, `default`, `lg` |
 
 ### Banner image (`_banner_image`)
 
 - **Required App**: None (core)
-- **Allowed Nested Blocks**: `_banner_button` (max 1)
+- **Allowed Nested Blocks**: `_banner_button` (max 2)
 
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
@@ -174,11 +175,14 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | `media_mobile_image_id` | Mobile Image | `media_image` | `""` | — |
 | `link` | Link | `url` | — | — |
 | `zoom` | Zoom on hover | `checkbox` | `false` | — |
+| `focal_point` | Image focal point | `select` | `center` | options: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `text_tone_override` | Text tone override | `select` | `inherit` | options: `inherit`, `light`, `dark` |
+| `tag_style` | Tag / Eyebrow style | `select` | `pill_glass` | options: `pill_glass`, `pill_solid`, `eyebrow`, `outline` |
 
 ### Banner video (`_banner_video`)
 
 - **Required App**: None (core)
-- **Allowed Nested Blocks**: `_banner_button` (max 1)
+- **Allowed Nested Blocks**: `_banner_button` (max 2)
 
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
@@ -189,6 +193,9 @@ Blocks live inside compatible sections (or nested inside Level-1 container block
 | `media_image_id` | Poster | `media_image` | `""` | — |
 | `media_mobile_image_id` | Mobile Poster / Image | `media_image` | `""` | — |
 | `link` | Link | `url` | — | — |
+| `focal_point` | Video / Poster focal point | `select` | `center` | options: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right` |
+| `text_tone_override` | Text tone override | `select` | `inherit` | options: `inherit`, `light`, `dark` |
+| `tag_style` | Tag / Eyebrow style | `select` | `pill_glass` | options: `pill_glass`, `pill_solid`, `eyebrow`, `outline` |
 
 ### Brand / Seller Item (`_brand_item`)
 
@@ -863,11 +870,11 @@ The Visual Theme Editor (`/store/[shopId]/theme-editor`) embeds the live storefr
 
 ### Storefront Copilot v2 (`storefront-agent`)
 - **4 Intent Tiers (`classifyStorefrontIntent`)**: Routes prompts cleanly for speed and token efficiency:
-  1. `style_tweak`: Direct `patch_theme_tokens` + `generate_color_palette` CSS variable patches (`0ms` live apply).
+  1. `style_tweak`: Direct `patch_theme_tokens` + `generate_color_palette` CSS variable patches (`0ms` live apply), grounded in `fontSans` / `fontSerif` / `fontMono` tokens from `use-storefront-copilot.tsx`.
   2. `full_retheme`: Deterministic 6-seed palette expansion (`expandSixSeedPalette`, zero extra LLM calls).
   3. `surgical_edit`: Scoped single-section/block context (`patch_section`, `patch_block`, `patch_theme_tokens`, `design_page_seo`).
-  4. `page_architect`: Full page/section structure (`mutate_structure`, `design_full_page_layout`) grounded in real collections, menus, and media (`formatStoreAssetIndex`).
-- **Self-Healing Validation (`layout-validator.ts`)**: Rejects disallowed page sections, enforces block `limit` caps, auto-nests misplaced Level-1 blocks into compatible containers, clamps and snaps `range` values to `step`, sanitizes CSS/HTML, and respects `locked: true` sections.
+  4. `page_architect`: Full page/section structure (`mutate_structure`, `design_full_page_layout`) grounded in real collections, menus, and media (`formatStoreAssetIndex`), including all 12 `banner` layouts, `cards.*`, and `product_card.*`.
+- **Self-Hosted Font Enforcement & Self-Healing Validation (`theme-style-validator.ts` & `layout-validator.ts`)**: Copilot prompts list all **35 self-hosted CDN fonts** (`CURATED_CDN_FONT_NAMES`), and `sanitizeHostedFontStack` sanitizes any hallucinated/unhosted LLM font back to verified CDN or system fallbacks. `layout-validator.ts` rejects disallowed page sections, enforces block `limit` caps, permits single-block banners for `"five"`, `"split_hero"`, and `"editorial_cards"`, auto-nests misplaced Level-1 blocks into compatible containers, clamps and snaps `range` values to `step`, sanitizes CSS/HTML, and respects `locked: true` sections.
 - Protected by `PERMISSION.THEME_EDIT` and subscription AI token quotas (`validateSubscriptionAndUsage`).
 
 ## Merchant Configuration
@@ -909,15 +916,23 @@ Global styling and persistent storefront chrome ensure brand consistency across 
 
 ### Global Theme Styles (`apply-theme.ts` & `globals.css`)
 - **Color Modes & Reusable `ColorScheme`s**: Themes define full `light` and `dark` token sets plus named `color_schemes` assignable per section via `SectionFrame`. Header bars (`mini_header`, `announcement_bar`) defer to `SectionFrame` palette tokens whenever an explicit `section.style.colorScheme` is assigned.
-- **Typography & On-Demand R2 Fonts (`theme-font-registry.ts`)**: Theme fonts (including Bunny-sourced and Noto Sans Arabic WOFF2 families hosted on R2) load on demand via `ReactDOM.preload` + `ThemeFontLoader` (`adoptedStyleSheets`) so unused font families never bloat initial load or trigger inline `<style>` hydration mismatches.
+- **Typography & 35 Self-Hosted CDN Fonts (`apply-theme.ts` & `cdn-fonts.ts`)**: Theme fonts load on demand from `https://cdn.hivezar.com/fonts/<slug>/font.css` via `apply-theme.ts` (`CDN_HOSTED_FONTS`, `getThemeFontPreloadUrls`, `ReactDOM.preload`) + `ThemeFontLoader` (`adoptedStyleSheets`) so unused font families never bloat initial load, never make external Google Fonts network calls, and never trigger inline `<style>` hydration mismatches. Arabic (`Noto Sans Arabic`) preloads `-arabic-<weight>-normal.woff2` subsets cleanly alongside `latin` and `latin-ext`.
 - **UI Chrome Button Styles (`ui_chrome.button_style`)**:
   - `"default"`: Standard theme primary solid buttons.
   - `"pill"`: Full rounded pill geometry.
   - `"sharp"`: Zero corner radius architectural buttons.
-  - `"outline-minimal"`: Minimal bordered transparent primary-variant buttons wired via `--button-default-*` CSS variables in `apply-theme.ts` without mutating built-in shadcn primitives (`src/components/ui/*.tsx`).
+  - `"outline-minimal"`: Minimal bordered transparent primary-variant buttons wired via `--button-default-*` CSS variables in `apply-theme.ts` and unlayered CSS in `globals.css` without mutating built-in shadcn primitives (`src/components/ui/*.tsx`).
 - **Global Cards (`cards.*`) & Product Cards (`product_card.*`)**:
-  - **`cards`** controls shared `StorefrontCard` surfaces (`surface_style`, `border_radius`, `image_fit`, `hover_effect` via `--card-image-fit`, `--card-hover-transform`, `--card-hover-shadow`, `--card-media-hover-scale`), rendering flush media without clipped shadows in carousels or grids.
-  - **`product_card`** governs storewide product tiles: `card_style` (`minimal`, `bordered`, `elevated`, `editorial-overlay`), `aspect_ratio` (`square`, `portrait`, `tall_portrait`, `landscape`, `natural`), `image_fit`, `text_alignment`, `badge_style` (`percentage`, `text`, `none`), `add_to_cart_style` (`icon_on_hover`, `icon_always`, `button_bottom`, `quantity_stepper`, `none`), `show_secondary_image_on_hover`, `show_swatches`, `show_vendor`, `show_rating`, `show_wishlist`, `show_quick_view`, `show_compare`, and `columns_desktop` / `columns_mobile`.
+  - **`cards`** governs every `<StorefrontCard>` surface across the storefront (`radius`, `border`, `shadow`, `padding`, `image_fit`, `hover_effect` via `--card-radius`, `--card-border-width`, `--card-shadow`, `--card-padding`, `--card-image-fit`, `--card-hover-transform`, `--card-hover-shadow`, `--card-media-hover-scale`). Applies consistently across category grids, collection/newsletter banners, `split_hero` and `editorial_cards` banner layouts, featured blogs, service highlights, video reels, testimonials, pricing tiers, reviews, Q&A, auth/contact panels, and primitive icon/stat cards.
+  - **`product_card`** governs storewide product tiles: `card_style` (`minimal`, `bordered`, `elevated`, `editorial-overlay`), `card_density` (`compact`, `comfortable`, `spacious`), `aspect_ratio` (`square`, `portrait`, `tall_portrait`, `landscape`, `natural`), `image_fit`, `image_padding`, `text_alignment`, `title_lines` (`1`, `2`, `3`), `badge_style` (`percentage`, `text`, `none`), `show_stock_badge` (`none`, `out_of_stock_only`, `low_and_out`, `always`), `add_to_cart_style` (`icon_on_hover`, `icon_always`, `button_bottom`, `quantity_stepper`, `none`), `columns_desktop` (2–6), `columns_mobile` (1–2), and booleans `show_secondary_image_on_hover`, `show_vendor`, `show_rating`, `show_review_count`, `show_color_swatches`, `show_key_specs`, `show_wishlist`, `show_quick_view`, `show_compare`.
+
+### 35 Self-Hosted CDN Fonts (`fonts-cdn/dist/fonts`)
+All 35 families below are available in the Theme Editor font picker and enforced by Storefront Copilot v2:
+- **Sans-Serif (16)**: `Inter`, `Plus Jakarta Sans`, `DM Sans`, `Geist`, `Outfit`, `Montserrat`, `Poppins`, `Open Sans`, `Roboto`, `Quicksand`, `Manrope`, `Work Sans`, `Space Grotesk`, `Oxanium`, `Antic`, `Noto Sans Arabic`
+- **Display (2)**: `Syne`, `Cinzel`
+- **Serif (8)**: `Lora`, `Merriweather`, `Playfair Display`, `Source Serif 4`, `Libre Baskerville`, `Cormorant Garamond`, `Instrument Serif`, `Crimson Pro`
+- **Monospace (8)**: `JetBrains Mono`, `Fira Code`, `IBM Plex Mono`, `Source Code Pro`, `Space Mono`, `Roboto Mono`, `Ubuntu Mono`, `Geist Mono`
+- **Handwriting (1)**: `Architects Daughter`
 
 ### Header & Footer Chrome + Language Switcher Variants
 - **4 `site_header` layouts**: `inline-left`, `inline-center`, `stacked`, `centered-stacked`, supporting `sticky_mode` (`always`, `on_scroll_up`, `none`), `transparent_on_home`, 4 Mega Menu modes (`dropdown`, `columns`, `visual_grid`, `tabbed_sidebar`), optional `show_cart_total`, `category_nav_bar`, and `mini_header`.
@@ -948,7 +963,7 @@ Global styling and persistent storefront chrome ensure brand consistency across 
 
 ## Limits, Constraints & Edge Cases
 
-- Built-in shadcn UI primitives in `src/components/ui/*.tsx` are never directly modified for theme overrides; styling hooks run cleanly through CSS custom properties, `@layer base`, and call-site classes.
+- Built-in shadcn UI primitives in `src/components/ui/*.tsx` are never directly modified for theme overrides; styling hooks run cleanly through CSS custom properties (`--button-*`, `--card-*`) in unlayered CSS after `@layer base` in `globals.css` (winning cleanly over Tailwind v4 `@layer utilities`) and call-site classes.
 - `sticky_mode` replaces legacy `sticky_header` booleans across all v8 themes.
 
 ## FAQ & Troubleshooting
@@ -1098,12 +1113,23 @@ Every section in Hivezar's Storefront Theme Engine belongs to one or more struct
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `section_width` | Section width | `select` | `page-width` | options: `page-width`, `full-width`, `full-bleed` |
-| `layout` | Layout | `select` | `five` | options: `five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six` |
+| `layout` | Layout | `select` | `five` | options: `five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six`, `two_col_equal`, `four_col`, `split_hero`, `editorial_cards` |
 | `border_radius` | Corner radius | `select` | `lg` | options: `none`, `sm`, `lg`, `xl`, `2xl` |
-| `content_alignment` | Content position | `select` | `bottom-left` | options: `bottom-left`, `middle-left`, `center`, `bottom-center` |
+| `grid_gap` | Tile gap | `select` | `md` | options: `none`, `sm`, `md`, `lg` |
+| `mobile_layout` | Mobile layout | `select` | `stack` | options: `stack`, `grid_2`, `horizontal_scroll` |
 | `desktop_height` | Desktop height | `range` | `45` | min=15, max=100, step=5 svh |
 | `mobile_height` | Mobile height | `range` | `35` | min=15, max=100, step=5 svh |
 | `object_fit` | Image / Media fit | `select` | `object-cover` | options: `object-cover`, `object-contain`, `object-fill`, `object-none`, `object-scale-down` |
+| `priority_loading` | Priority above-the-fold loading (LCP) | `checkbox` | `false` | — |
+| `content_alignment` | Content position | `select` | `bottom-left` | options: `top-left`, `top-center`, `top-right`, `middle-left`, `center`, `middle-right`, `bottom-left`, `bottom-center`, `bottom-right` |
+| `mobile_content_placement` | Mobile content placement | `select` | `overlay` | options: `overlay`, `below_image` |
+| `overlay_type` | Scrim overlay | `select` | `gradient_bottom` | options: `gradient_bottom`, `gradient_left`, `gradient_top`, `solid`, `none` |
+| `overlay_opacity` | Overlay opacity | `range` | `45` | min=0, max=85, step=5 % |
+| `text_tone` | Text tone | `select` | `light` | options: `light`, `dark`, `theme` |
+| `content_surface` | Content box surface | `select` | `none` | options: `none`, `glass`, `solid_card` |
+| `content_max_width` | Content max width | `select` | `md` | options: `sm`, `md`, `lg`, `full` |
+| `heading_tag` | Heading tag (SEO) | `select` | `h2` | options: `h1`, `h2`, `h3` |
+| `heading_size` | Heading scale | `select` | `lg` | options: `sm`, `md`, `lg`, `xl`, `display` |
 | `padding_top` | Top | `range` | `10` | min=0, max=100, step=0.5 px |
 | `padding_bottom` | Bottom | `range` | `10` | min=0, max=100, step=0.5 px |
 

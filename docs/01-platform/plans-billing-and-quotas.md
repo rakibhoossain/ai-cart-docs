@@ -8,68 +8,87 @@ audience:
   - support-chatbot
   - developer
 dashboard_routes:
+  - /account/billing
+  - /account/kyc
   - /store/[shopId]/settings
   - /store/[shopId]/settings/apps
   - /store/[shopId]/media
-storefront_routes: []
-summary: Segregated billing architecture in ai-cart-subscription, multi-currency plan and addon pricing, public vs. private Cloudflare R2 storage buckets, and unified TenantQuotaService enforcement.
+storefront_routes:
+  - /store-unavailable
+summary: Billing System V2 architecture across ai-cart-subscription (Go) and ai-cart-api (Quarkus), multi-currency plan and addon pricing, composable multi-reason tenant/shop holds, ISO-4217 minor-unit math, byte-exact storage quotas, and public vs. private Cloudflare R2 storage buckets.
 keywords:
   - subscriptions
-  - billing
+  - billing v2
   - tariffs
   - multi-currency
   - storage quota
   - private bucket
+  - enforcement holds
+  - kyc
   - r2
-last_verified: "2026-12-17"
+last_verified: "2026-12-19"
 ---
 
 # Subscription Plans, Multi-Currency Tariffs, Storage Buckets & Resource Quotas
 
 ## Overview
 
-Hivezar strictly separates **commercial subscription billing** (handled by `ai-cart-subscription` in Go) from **runtime commerce enforcement** (handled by `ai-cart-api` via read-side snapshot tables). Every tenant has resource quotas (storage, AI tokens, products, staff, etc.) enforced synchronously against PostgreSQL usage counters.
+Hivezar strictly separates **commercial subscription billing** (`ai-cart-subscription` in Go) from **runtime commerce enforcement** (`ai-cart-api` in Quarkus via read-side snapshot tables). Under Billing System V2, access control, invoicing, deferred KYC, and quota enforcement follow fail-closed multi-tenant guarantees.
 
 ## Core Business Logic & Rules
 
 ### Control Plane (`ai-cart-subscription`) vs. Data Plane (`ai-cart-api`)
 - **`ai-cart-subscription` (Control Plane)** owns:
   - Plans, tariffs, addons, and app catalogs (`app_catalog`, `app_plans`, `plan_prices`, `addon_prices`, `app_plan_prices`).
-  - **Multi-currency pricing**: Base prices are never embedded on plan/addon master rows; instead, 1-to-many currency price rows store `(plan_id, currency)` in integer `price_cents` (no silent `"USD"` fallback).
-  - Customer invoices, KYC verification documents, credits, coupons, and Stripe/manual subscription renewals.
+  - **Strict same-currency onboarding**: New tenants select their currency from active tariff currencies and receive the lowest-price active plan in that exact currency (no USD fallback; returns `422` if missing).
+  - **Tenant currency lock**: Organization currency cannot be changed (`409 business.tenant.currency.locked`) once a subscription snapshot or billing history exists.
+  - **Separated invoice categories**: `TARIFF_PLAN`, `ORDER_COMMISSION`, `ADDON`, `APP_SUBSCRIPTION`, `WALLET_TOPUP`, and `MANUAL`.
+  - **Dual-mode billing**: `LOCAL` vs. `STRIPE_SUBSCRIPTION` (mutually exclusive — the Go renewal worker filters `WHERE billing_mode = 'LOCAL'`).
   - **Transactional Outbox Sync**: State transitions push signed snapshots over `@InternalSecurity` into Quarkus `public.tenant_subscription_snapshots` and `public.shop_app_snapshots`.
-- **`ai-cart-api` (Data Plane)** reads those local snapshots with zero network hops during normal requests via `TenantQuotaService`.
+- **`ai-cart-api` (Data Plane)** reads those local snapshots with zero network hops during normal requests via `TenantQuotaService` and `AccessEnforcementService`.
 
-### Public vs. Private Cloudflare R2 Storage & Quota Tracking
-Hivezar uses two distinct R2 buckets:
-1. **Public CDN Bucket (`assets`)**: Stores public product photography, theme thumbnails, CSS, fonts, and `.well-known` verification files (`file_storage` rows).
-2. **Private Bucket (`PRIVATE_BUCKET_NAME=storage`)**: Stores sensitive files that must **never** be publicly downloadable via CDN URL:
-   - `DigitalAsset` (`digital_assets`) — purchased downloadable files.
-   - `TENANT_DOCUMENT` — merchant KYC verification files.
-   - `INVOICE_*` — generated invoice PDFs.
-   - `MANUAL_PAYMENT` — customer bank transfer / manual payment proof uploads.
-- **Short-Lived Presigned Downloads**: Files in the private bucket are served exclusively through authorized presigned download URLs generated on demand by `ai-cart-media-process` (for example, `POST /admin/media/presign-tenant-download` in `ai-cart-api` with 120-second URL expiry and strict tenant/shop key prefix validation).
-- **Unified Quota Accounting (`TenantQuotaService`)**: Storage consumption reconciles across **both** `file_storage` (including `well_known` entries) and `digital_assets`. Both uploads check `assertCanUseStorage(tenantId, sizeBytes)` before confirming creation and decrement storage cleanly on deletion.
+### Composable Multi-Reason Holds (Tenant & Shop)
+- **Tenant holds (`tenant_enforcement_holds`)**: `BILLING_INKASO`, `SUBSCRIPTION_EXPIRED`, `KYC_EXPIRED`, `ADMIN_SUSPENDED`, `FRAUD_HOLD`, `CHARGEBACK_HOLD`.
+  - Derived precedence: `HARD_SUSPENDED` > `BILLING_FROZEN` > `KYC_RESTRICTED` > `ACTIVE`.
+  - Auto-lift is strictly scoped: paying an `INKASO` invoice lifts **only** `BILLING_INKASO` and never clears manual `ADMIN_SUSPENDED`, `FRAUD_HOLD`, or `CHARGEBACK_HOLD`.
+- **Shop holds (`shop_enforcement_holds`)**: `MERCHANT_PAUSED`, `KYC_EXPIRED`, `ADMIN_SUSPENDED`.
+  - Derived `shops.access_status`: `ADMIN_SUSPENDED` > `KYC_ARCHIVED` > `PAUSED` > `ACTIVE`.
+  - `KYC_VERIFIED` auto-restores **only** shops held for `KYC_EXPIRED`, never touching `ADMIN_SUSPENDED` or `MERCHANT_PAUSED` shops.
+- **Cross-stack enforcement**:
+  - Storefront (`ai-cart`): Returns branded HTTP **`503 Service Unavailable`** (`/store-unavailable`) with `Retry-After: 3600`, `Cache-Control: no-store`, and `X-Robots-Tag: noindex, nofollow`. `/robots.txt` returns `Disallow: /`. Unknown domains still return `404`.
+  - Public APIs, cart `confirmOrder`, draft quotes, hosted order payments, API keys, and outbound webhooks are blocked/paused while a store or tenant is unavailable.
+  - Merchant dashboard writes return `403 business.store.read_only` under account holds (reads remain allowed; `MERCHANT_PAUSED` still permits merchant preparation writes).
+  - Self-recovery uploads (`KYC`, `MANUAL_PAYMENT`) through `/admin/media/presign-tenant` remain exempt from block/quota checks so blocked merchants can resolve holds.
+
+### ISO-4217 Minor-Unit Money Math
+All monetary values are stored in integer minor units with ISO-4217 exponent awareness (`0` decimals for `JPY`/`KRW`/`VND`/`CLP`, `3` decimals for `KWD`/`BHD`/`OMR`/`JOD`/`TND`, `2` decimals default) across Go (`internal/pkg/money`), `web-admin`, and `ai-cart-dashboard`. No read, display, email, invoice, or payment path ever defaults missing currency to `"USD"`.
+
+### Public vs. Private Cloudflare R2 Storage & Byte-Exact Quota Tracking
+1. **Public CDN Bucket (`assets`)**: Public product images, theme assets, CSS, fonts, and `.well-known` verification files.
+2. **Private Bucket (`PRIVATE_BUCKET_NAME=storage`)**: `DigitalAsset`, `TENANT_DOCUMENT` (KYC), `INVOICE_*` PDFs, and `MANUAL_PAYMENT` proofs. Served exclusively via short-lived presigned URLs.
+3. **Byte-Exact Quota Accounting (`TenantQuotaService`)**:
+   - Tracks `storage_used_bytes` (exact `BIGINT`) alongside `storage_used_mb` across both `file_storage` and `digital_assets`.
+   - Enforces `trialEndsAt` and `currentPeriodEnd` in `isSubscriptionActive`.
+   - Caps add-on consumption independently (`available = max(0, monthlyLimit - monthlyUsed) + max(0, addonLimit - addonUsed)`) so overflow never shrinks next month's base allowance.
+   - Uses atomic `INSERT ... ON CONFLICT (tenant_id) DO NOTHING` for counter creation and keyset-paginated batches of 100 in `reconcileAllTenants`.
+   - Excludes archived shops (`archived_at IS NULL`) from active shop count.
 
 ## Merchant Configuration
 
-- **Subscription & Billing**: Workspace Owners manage plan upgrades, currency selection, invoices, KYC uploads, and addons from billing/subscription settings.
-- **Storage Management** (`/store/[shopId]/media`, `/store/[shopId]/products`): Deleting unused media assets or digital assets immediately frees quota in `TenantUsageCounter`.
-
-## Customer Experience
-
-Customers never interact with tenant billing; however, their digital downloads and payment receipts inherit the private-bucket security model (temporary signed URLs rather than leakable static CDN paths).
+- **Billing Overview** (`/account/billing`): Displays current plan (or explicit **No Active Plan** when no tariff exists — never `"Free Trial"`, `"Free Plan"`, or fake `∞` quotas), overdue invoices including `REMINDER` and `INKASO`, active add-ons, credit wallet balances, and direct payment actions.
+- **KYC Verification** (`/account/kyc`): Deferred for pure trial users (`kyc_required = false`). Creating the first store or making the first purchase sets `kyc_required = true` and starts a single 20-day grace window. Pending reviews (`PENDING`) pause auto-archival.
 
 ## Limits, Constraints & Edge Cases
 
-- **Blocked or Suspended Snapshots**: When `tenant_subscription_snapshots.is_blocked = true` or `status IN ('SUSPENDED', 'CANCELLED', 'EXPIRED')`, `TenantQuotaService` blocks write/consumption operations with localized errors (`business.subscription.blocked` / `business.subscription.required`).
-- **Single-File Limit**: Media uploads enforce `MediaService.MAX_SINGLE_FILE_BYTES`, while `.well-known` files cap at `65,536` bytes.
-- **Strict Key Prefix Enforcement**: Private presign endpoints reject raw HTTP/HTTPS CDN URLs and cross-tenant keys with HTTP `400 Bad Request`.
+- **No-Active-Plan State**: Add-on purchase triggers are disabled when no active tariff exists, and quotas show `0` rather than `∞` (unlimited sentinel `-1` applies only to active plans).
+- **Order Commission Accuracy**: `getTenantConsumption` computes billable volume strictly in contracted `sub.currencyCode` (fail-closed if missing/invalid FX), uses `paid_at` window with exclusive upper bound, excludes sandbox test orders (`is_test_order = true`) and gift card redemptions (`gift_card_paid_cents`), and subtracts refunds.
+- **Single-File Limit**: Media uploads enforce `MediaService.MAX_SINGLE_FILE_BYTES`; `.well-known` files cap at `65,536` bytes.
+- **Self-Recovery Uploads**: `KYC` and `MANUAL_PAYMENT` presigns require strict tenant key prefixes (`tenants/{tenantId}/payments/manual/`) and reject raw HTTP URLs.
 
 ## FAQ & Troubleshooting
 
-**Q: Can I leak my digital download PDFs or KYC files by guessing the public CDN URL?**  
-A: No. Digital assets, invoices, KYC documents, and manual payment proofs are stored exclusively in the private `storage` bucket (`PRIVATE_BUCKET_NAME=storage`), unreachable from the public CDN domain, and require server-validated short-lived R2 signatures.
+**Q: Why did my store return HTTP 503 instead of 404?**  
+A: An active hold (billing `INKASO`, expired subscription, expired KYC, admin suspension, or merchant pause) returns SEO-safe `503 Service Unavailable` with `Retry-After: 3600` and `noindex` so search engines do not permanently de-index your domain.
 
-**Q: Does deleting a product's digital file free up my plan storage quota?**  
-A: Yes. `DigitalAssetDeliveryService.deleteAsset` decrements `TenantUsageCounter` via `tenantQuotaService.decrementStorage(...)` and deletes the R2 key from the private bucket.
+**Q: Why did paying my overdue invoice not lift my store suspension?**  
+A: Paying an overdue `INKASO` invoice automatically lifts only `BILLING_INKASO`. If an independent `ADMIN_SUSPENDED`, `FRAUD_HOLD`, `CHARGEBACK_HOLD`, or `KYC_EXPIRED` hold is also active, it must be resolved separately via KYC approval or Support.

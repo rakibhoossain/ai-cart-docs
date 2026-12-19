@@ -52,11 +52,11 @@ The Visual Theme Editor (`/store/[shopId]/theme-editor`) embeds the live storefr
 
 ### Storefront Copilot v2 (`storefront-agent`)
 - **4 Intent Tiers (`classifyStorefrontIntent`)**: Routes prompts cleanly for speed and token efficiency:
-  1. `style_tweak`: Direct `patch_theme_tokens` + `generate_color_palette` CSS variable patches (`0ms` live apply).
+  1. `style_tweak`: Direct `patch_theme_tokens` + `generate_color_palette` CSS variable patches (`0ms` live apply), grounded in `fontSans` / `fontSerif` / `fontMono` tokens from `use-storefront-copilot.tsx`.
   2. `full_retheme`: Deterministic 6-seed palette expansion (`expandSixSeedPalette`, zero extra LLM calls).
   3. `surgical_edit`: Scoped single-section/block context (`patch_section`, `patch_block`, `patch_theme_tokens`, `design_page_seo`).
-  4. `page_architect`: Full page/section structure (`mutate_structure`, `design_full_page_layout`) grounded in real collections, menus, and media (`formatStoreAssetIndex`).
-- **Self-Healing Validation (`layout-validator.ts`)**: Rejects disallowed page sections, enforces block `limit` caps, auto-nests misplaced Level-1 blocks into compatible containers, clamps and snaps `range` values to `step`, sanitizes CSS/HTML, and respects `locked: true` sections.
+  4. `page_architect`: Full page/section structure (`mutate_structure`, `design_full_page_layout`) grounded in real collections, menus, and media (`formatStoreAssetIndex`), including all 12 `banner` layouts, `cards.*`, and `product_card.*`.
+- **Self-Hosted Font Enforcement & Self-Healing Validation (`theme-style-validator.ts` & `layout-validator.ts`)**: Copilot prompts list all **35 self-hosted CDN fonts** (`CURATED_CDN_FONT_NAMES`), and `sanitizeHostedFontStack` sanitizes any hallucinated/unhosted LLM font back to verified CDN or system fallbacks. `layout-validator.ts` rejects disallowed page sections, enforces block `limit` caps, permits single-block banners for `"five"`, `"split_hero"`, and `"editorial_cards"`, auto-nests misplaced Level-1 blocks into compatible containers, clamps and snaps `range` values to `step`, sanitizes CSS/HTML, and respects `locked: true` sections.
 - Protected by `PERMISSION.THEME_EDIT` and subscription AI token quotas (`validateSubscriptionAndUsage`).
 
 ## Merchant Configuration

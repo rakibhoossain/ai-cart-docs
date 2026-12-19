@@ -1,18 +1,28 @@
 {
   "schema_version": 1,
   "base_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main",
-  "doc_count": 26,
-  "chunk_count": 268,
-  "total_chars": 235156,
+  "doc_count": 27,
+  "chunk_count": 277,
+  "total_chars": 247607,
   "documents": [
+    {
+      "id": "billing-invoices-kyc-and-referrals",
+      "title": "Billing V2 Invoices, Deferred KYC, Unified Settlement & Referral Commissions",
+      "category": "01-platform",
+      "path": "docs/01-platform/billing-invoices-kyc-and-referrals.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/billing-invoices-kyc-and-referrals.md",
+      "last_verified": "2026-12-19",
+      "content_hash": "648547e00317273a",
+      "chunk_count": 7
+    },
     {
       "id": "plans-billing-and-quotas",
       "title": "Subscription Plans, Multi-Currency Tariffs, Storage Buckets & Resource Quotas",
       "category": "01-platform",
       "path": "docs/01-platform/plans-billing-and-quotas.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/plans-billing-and-quotas.md",
-      "last_verified": "2026-12-17",
-      "content_hash": "24447992183f6a0d",
+      "last_verified": "2026-12-19",
+      "content_hash": "8e4c4d113b24b075",
       "chunk_count": 8
     },
     {
@@ -102,7 +112,7 @@
       "path": "docs/03-theme-builder/architecture-and-5-layers.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/architecture-and-5-layers.md",
       "last_verified": "2026-12-17",
-      "content_hash": "480e6f37b3900d77",
+      "content_hash": "56acc55609c0b487",
       "chunk_count": 9
     },
     {
@@ -112,7 +122,7 @@
       "path": "docs/03-theme-builder/blocks-reference.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/blocks-reference.md",
       "last_verified": "2026-12-17",
-      "content_hash": "2f0fba9b9d3875b8",
+      "content_hash": "98f5f7801a9fd10f",
       "chunk_count": 28
     },
     {
@@ -122,7 +132,7 @@
       "path": "docs/03-theme-builder/editor-workflow-presets-and-copilot.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/editor-workflow-presets-and-copilot.md",
       "last_verified": "2026-12-17",
-      "content_hash": "862e6abb0df6f626",
+      "content_hash": "532001082134f3cc",
       "chunk_count": 9
     },
     {
@@ -132,8 +142,8 @@
       "path": "docs/03-theme-builder/global-settings-chrome-and-cards.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/global-settings-chrome-and-cards.md",
       "last_verified": "2026-12-17",
-      "content_hash": "08b33fdf7331349b",
-      "chunk_count": 9
+      "content_hash": "e44d29ee58251f2e",
+      "chunk_count": 10
     },
     {
       "id": "theme-sections-reference",
@@ -142,8 +152,8 @@
       "path": "docs/03-theme-builder/sections-reference.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/03-theme-builder/sections-reference.md",
       "last_verified": "2026-12-17",
-      "content_hash": "3457a037a09505f4",
-      "chunk_count": 52
+      "content_hash": "d5aa4c3daf61e480",
+      "chunk_count": 53
     },
     {
       "id": "seo-jsonld-rtl-and-llms",

@@ -377,7 +377,7 @@ function main() {
     path.join(repoRoot, "llms-theme-builder.txt"),
     buildConcatBundle(
       "Hivezar Theme Builder v8 & Storefront Specialist Bundle",
-      "Complete reference for Theme Builder 5-layer architecture, 60 sections, 53 blocks, 16 setting types, Copilot v2, SEO, and RTL.",
+      "Complete reference for Theme Builder 5-layer architecture, 63 sections, 56 blocks, 16 setting types, Copilot v2, SEO, and RTL.",
       themeDocs
     )
   );

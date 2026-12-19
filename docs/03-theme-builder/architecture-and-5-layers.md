@@ -39,8 +39,8 @@ In Hivezar, a Storefront Theme (`schema_version = 8`) is a complete 5-layer blue
 ## Core Business Logic & Rules
 
 ### The 5 Theme Layers
-1. **Layer 1 — Design Tokens (`styles.light` / `styles.dark`)**: Color tokens (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `border`), fonts (`fontSans`, `fontSerif`, `fontMono`), `heading_font`, `heading_weight`, `heading_transform`, `radius`, `letter_spacing`, shadow scale, `cookie_banner` style, and `custom_css`.
-2. **Layer 2 — Global Component Variants (`ui_chrome`, `product_card`, `cards`)**: Global styling presets for buttons (`default`, `pill`, `sharp`, `outline-minimal`), section spacing rhythm (`compact`, `comfortable`, `spacious`), card surface/image fit/hover behavior, and product card configuration (`aspect_ratio`, `text_alignment`, `badge_style`, `add_to_cart_style`, swatches, vendor, ratings, quick view, compare).
+1. **Layer 1 — Design Tokens (`styles.light` / `styles.dark`)**: Color tokens (`background`, `foreground`, `card`, `primary`, `secondary`, `muted`, `accent`, `border`), fonts chosen exclusively from our **35 self-hosted CDN fonts** (`fontSans`, `fontSerif`, `fontMono`, including `Noto Sans Arabic`), `heading_font`, `heading_weight`, `heading_transform`, `radius`, `letter_spacing`, shadow scale, `cookie_banner` style, and `custom_css`.
+2. **Layer 2 — Global Component Variants (`ui_chrome`, `product_card`, `cards`)**: Global styling presets for buttons (`default`, `pill`, `sharp`, `outline-minimal`), section spacing rhythm (`compact`, `comfortable`, `spacious`), `<StorefrontCard>` appearance (`cards`: `radius`, `border`, `shadow`, `padding`, `image_fit`, `hover_effect`), and product card configuration (`card_style`, `card_density`, `aspect_ratio`, `image_fit`, `image_padding`, `text_alignment`, `title_lines`, `badge_style`, `show_stock_badge`, `add_to_cart_style`, swatches, vendor, ratings, review count, key specs, wishlist, quick view, compare, `columns_desktop`/`columns_mobile`).
 3. **Layer 3 — Structural Group Blueprints (`headerSections`, `footerSections`)**:
    - **Header Group**: `announcement_bar`, `mini_header`, `site_header`, `category_nav_bar`.
    - **Footer Group**: `service_highlight`, `footer`, `footer_utility`, `divider`, `mobile_bottom_nav`.
@@ -76,8 +76,8 @@ In Hivezar, a Storefront Theme (`schema_version = 8`) is a complete 5-layer blue
 
 ## Limits, Constraints & Edge Cases
 
-- **Range `step` alignment**: Numeric `range` settings enforce `min + k * step` strictly via Zod (`buildRangeSchema`), Copilot `layout-validator.ts`, and theme catalog CI checks (e.g. `banner.desktop_height` requires multiples of `5` between `15` and `100`).
-- **Single-block `banner` rule**: Whenever a `banner` section contains only **1 block**, `settings.layout` must be `"five"` (single full-bleed hero tile).
+- **Range `step` alignment**: Numeric `range` settings enforce `min + k * step` strictly via Zod (`buildRangeSchema`), Copilot `layout-validator.ts`, and theme catalog CI checks (e.g. `banner.desktop_height` requires multiples of `5` between `15` and `100`, and `banner.overlay_opacity` requires multiples of `5` between `0` and `85`).
+- **`banner` 12-layout rules**: `banner` supports **12 layouts** (`five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six`, `two_col_equal`, `four_col`, `split_hero`, `editorial_cards`), 9-point `content_alignment`, `grid_gap`, `mobile_layout`, `mobile_content_placement`, `overlay_type` + `overlay_opacity`, `text_tone`, `content_surface`, `heading_tag`, `heading_size`, `priority_loading`, plus per-block `focal_point`, `tag_style`, `text_tone_override`, HLS video playback, and up to 2 `_banner_button` CTAs (`link`, `variant`, `size`). Single-block `banner` sections must use `"five"`, `"split_hero"`, or `"editorial_cards"`.
 - **Zero classpath theme JSONs**: `ThemeRepository` lists lightweight `ThemeSummaryDTO` rows (`thumbnail_url` + `preview_meta`, omitting heavy `default_layouts`).
 
 ## FAQ & Troubleshooting

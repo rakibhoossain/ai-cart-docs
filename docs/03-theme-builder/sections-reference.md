@@ -158,12 +158,23 @@ Every section in Hivezar's Storefront Theme Engine belongs to one or more struct
 | Setting ID | Label | Type | Default | Constraints / Options |
 | :--- | :--- | :--- | :--- | :--- |
 | `section_width` | Section width | `select` | `page-width` | options: `page-width`, `full-width`, `full-bleed` |
-| `layout` | Layout | `select` | `five` | options: `five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six` |
+| `layout` | Layout | `select` | `five` | options: `five`, `two`, `three`, `four`, `one`, `bento`, `asymmetric`, `six`, `two_col_equal`, `four_col`, `split_hero`, `editorial_cards` |
 | `border_radius` | Corner radius | `select` | `lg` | options: `none`, `sm`, `lg`, `xl`, `2xl` |
-| `content_alignment` | Content position | `select` | `bottom-left` | options: `bottom-left`, `middle-left`, `center`, `bottom-center` |
+| `grid_gap` | Tile gap | `select` | `md` | options: `none`, `sm`, `md`, `lg` |
+| `mobile_layout` | Mobile layout | `select` | `stack` | options: `stack`, `grid_2`, `horizontal_scroll` |
 | `desktop_height` | Desktop height | `range` | `45` | min=15, max=100, step=5 svh |
 | `mobile_height` | Mobile height | `range` | `35` | min=15, max=100, step=5 svh |
 | `object_fit` | Image / Media fit | `select` | `object-cover` | options: `object-cover`, `object-contain`, `object-fill`, `object-none`, `object-scale-down` |
+| `priority_loading` | Priority above-the-fold loading (LCP) | `checkbox` | `false` | — |
+| `content_alignment` | Content position | `select` | `bottom-left` | options: `top-left`, `top-center`, `top-right`, `middle-left`, `center`, `middle-right`, `bottom-left`, `bottom-center`, `bottom-right` |
+| `mobile_content_placement` | Mobile content placement | `select` | `overlay` | options: `overlay`, `below_image` |
+| `overlay_type` | Scrim overlay | `select` | `gradient_bottom` | options: `gradient_bottom`, `gradient_left`, `gradient_top`, `solid`, `none` |
+| `overlay_opacity` | Overlay opacity | `range` | `45` | min=0, max=85, step=5 % |
+| `text_tone` | Text tone | `select` | `light` | options: `light`, `dark`, `theme` |
+| `content_surface` | Content box surface | `select` | `none` | options: `none`, `glass`, `solid_card` |
+| `content_max_width` | Content max width | `select` | `md` | options: `sm`, `md`, `lg`, `full` |
+| `heading_tag` | Heading tag (SEO) | `select` | `h2` | options: `h1`, `h2`, `h3` |
+| `heading_size` | Heading scale | `select` | `lg` | options: `sm`, `md`, `lg`, `xl`, `display` |
 | `padding_top` | Top | `range` | `10` | min=0, max=100, step=0.5 px |
 | `padding_bottom` | Bottom | `range` | `10` | min=0, max=100, step=0.5 px |
 
