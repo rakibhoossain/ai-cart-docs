@@ -81,7 +81,7 @@ All monetary values are stored in integer minor units with ISO-4217 exponent awa
 ## Limits, Constraints & Edge Cases
 
 - **No-Active-Plan State**: Add-on purchase triggers are disabled when no active tariff exists, and quotas show `0` rather than `∞` (unlimited sentinel `-1` applies only to active plans).
-- **Order Commission Accuracy**: `getTenantConsumption` computes billable volume strictly in contracted `sub.currencyCode` (fail-closed if missing/invalid FX), uses `paid_at` window with exclusive upper bound, excludes sandbox test orders (`is_test_order = true`) and gift card redemptions (`gift_card_paid_cents`), and subtracts refunds.
+- **Order Commission Accuracy**: `getTenantConsumption` computes billable volume strictly in contracted `sub.currencyCode` (fail-closed if missing/invalid FX) across placed orders in the `created_at` `[start, end)` window regardless of payment status (excluding cancelled orders unless `include_cancelled_orders = true`), subtracting refunds and gift card redemptions (`gift_card_paid_cents`).
 - **Single-File Limit**: Media uploads enforce `MediaService.MAX_SINGLE_FILE_BYTES`; `.well-known` files cap at `65,536` bytes.
 - **Self-Recovery Uploads**: `KYC` and `MANUAL_PAYMENT` presigns require strict tenant key prefixes (`tenants/{tenantId}/payments/manual/`) and reject raw HTTP URLs.
 
