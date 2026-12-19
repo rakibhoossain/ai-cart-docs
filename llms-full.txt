@@ -61,6 +61,26 @@ All payment channels settle cleanly with row-level locking and idempotency:
 - **Frozen USD settlement ledger**: Both `referral_commissions` and `referral_payout_claims` persist frozen `usd_amount_cents` calculated at accrual/claim time using fail-closed FX rates. Approving, rejecting, or settling non-USD claims always debits/refunds the frozen `usd_amount_cents` value.
 - **Strict partner tenant isolation**: Referral partner queries filter strictly by `referral_id` before status filters or pagination.
 
+## Dual-Mode Native Stripe Subscriptions (Auto-Pay)
+
+Merchants with a paid tariff plan can seamlessly switch between **Manual / Local Billing** (`LOCAL`) and **Automatic Card Billing** (`STRIPE_SUBSCRIPTION`):
+
+- **Strict Mutual Exclusion**: The Go renewal worker (`ListDueForBilling`) filters `AND (billing_mode = 'LOCAL' OR billing_mode IS NULL)`, guaranteeing a Stripe-managed subscription is never double-billed by the local scheduler.
+- **Zero Double-Charge on Activation**: When enabling Auto-Pay mid-cycle, `CreateSubscriptionCheckoutSession` sets `subscription_data.trial_end = current_period_end` whenever more than 48 hours remain in the current paid or trial period.
+- **Merchant Endpoints (Quarkus `/admin/subscription/*` proxied to Go `/tenant/subscription/*`)**:
+  - `GET /admin/subscription/billing-mode`: Returns live `billing_mode`, `stripe_subscription_status`, `canceled_at`, `current_period_end`, and `billing_cycle`.
+  - `POST /admin/subscription/stripe-checkout`: Creates a Stripe Checkout Session in `mode=subscription` and returns `{ session_id, checkout_url }`.
+  - `POST /admin/subscription/switch-to-local`: Cancels the linked Stripe Subscription (at period end by default, or immediately when `cancel_immediately: true`) and returns control to `LOCAL` billing.
+  - `POST /admin/subscription/stripe-portal`: Opens a Stripe Billing Portal session (`{ url }`) for card management and invoice history.
+- **Webhook Mirroring**:
+  - `invoice.created`: Mirrors the draft Stripe `TARIFF_PLAN` invoice first, then automatically syncs any available same-currency wallet credit onto the Stripe customer balance (`customerbalancetransaction`) before finalization.
+  - `invoice.finalized`: Idempotently upserts the mirrored `OPEN` `TARIFF_PLAN` invoice keyed by `stripe_invoice_id`.
+  - `invoice.paid`: Marks the mirrored invoice `PAID`, activates `billing_mode = 'STRIPE_SUBSCRIPTION'` with `stripe_subscription_status = 'active'`, clears eligible billing holds, and enqueues `SUBSCRIPTION_RENEWED` (with monthly usage reset).
+  - `invoice.payment_failed`: Marks the mirrored renewal invoice `PAST_DUE`.
+  - `customer.subscription.updated` / `customer.subscription.deleted`: Syncs status, period dates, and `cancel_at_period_end`; deletion flips `billing_mode` back to `LOCAL`, clears `stripe_subscription_id`, and enqueues `STRIPE_SUBSCRIPTION_DELETED`.
+  - `charge.refunded`: Updates `refunded_cents` on the linked invoice and issues a `credit_notes` row.
+- **Out-of-Band Settlement Sync (`STRIPE_MARK_PAID_OUT_OF_BAND`)**: Whenever a mirrored Stripe invoice (`stripe_invoice_id IS NOT NULL`) is settled outside Stripe — via Wallet Credit, Cash Voucher auto-settlement, Manual Bank/MFS approval, or Admin Mark-Paid — the backend enqueues a `STRIPE_INVOICE` / `STRIPE_MARK_PAID_OUT_OF_BAND` outbox event. The outbox dispatcher calls Stripe `invoices.Pay(id, { paid_out_of_band: true })` to halt Smart Retries cleanly.
+
 <!-- END DOC: billing-invoices-kyc-and-referrals -->
 
 ---
