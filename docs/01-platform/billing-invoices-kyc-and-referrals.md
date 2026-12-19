@@ -102,3 +102,14 @@ Merchants with a paid tariff plan can seamlessly switch between **Manual / Local
   - `customer.subscription.updated` / `customer.subscription.deleted`: Syncs status, period dates, and `cancel_at_period_end`; deletion flips `billing_mode` back to `LOCAL`, clears `stripe_subscription_id`, and enqueues `STRIPE_SUBSCRIPTION_DELETED`.
   - `charge.refunded`: Updates `refunded_cents` on the linked invoice and issues a `credit_notes` row.
 - **Out-of-Band Settlement Sync (`STRIPE_MARK_PAID_OUT_OF_BAND`)**: Whenever a mirrored Stripe invoice (`stripe_invoice_id IS NOT NULL`) is settled outside Stripe — via Wallet Credit, Cash Voucher auto-settlement, Manual Bank/MFS approval, or Admin Mark-Paid — the backend enqueues a `STRIPE_INVOICE` / `STRIPE_MARK_PAID_OUT_OF_BAND` outbox event. The outbox dispatcher calls Stripe `invoices.Pay(id, { paid_out_of_band: true })` to halt Smart Retries cleanly.
+- **Stripe Checkout Session Contract & Price Invalidation**: `POST /tenant/invoices/{id}/stripe-session` and `POST /tenant/credit/stripe-session` return `{ session_id, checkout_url }` (matched verbatim in Quarkus `GoInvoicesDTO.GoStripeSessionResponseDTO`). Before reusing an open Stripe Checkout Session, `CreateInvoiceCheckoutSession` checks `existing.AmountTotal == stripeUnitAmount` and expires stale open sessions when a partial credit/payment reduces `amount_due_cents`. Tariff products and recurring prices are created **on demand** by `EnsureStripePriceForPlan`, and `UpsertPlanPrice` automatically clears `stripe_monthly_price_id` / `stripe_yearly_price_id` whenever `base_price_cents` changes so the next checkout creates a fresh Stripe Price.
+
+## Invoice Monetary Accounting & Partial Settlement
+
+All backend services, PDF/HTML invoices, `web-admin`, and the merchant dashboard follow one canonical accounting identity (in integer cents):
+
+- `total_cents = subtotal_cents - discount_cents + tax_cents`
+- `amount_paid_cents = cash_paid_cents + credit_applied_cents`
+- `amount_due_cents = max(0, total_cents - credit_applied_cents - cash_paid_cents)`
+
+During plan upgrades or renewals, any available same-currency wallet balance is automatically deducted (`credit_applied_cents`) and recorded in `credit_transactions` (`INVOICE_APPLICATION`). The invoice preserves its full `total_cents` while `amount_due_cents` reflects only the remaining balance owed. All invoice tables show `total_cents` alongside a `Due: ...` sub-line when partially settled, and the checkout screen (`/account/billing/pay`), detail sheet, PDF/HTML renderer, and `web-admin` preview always separate **Wallet Credit Applied**, **Cash / Card Paid** (never double-counting wallet credit inside Cash Paid), and **Balance Due**.
