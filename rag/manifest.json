@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "base_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main",
-  "doc_count": 27,
-  "chunk_count": 283,
-  "total_chars": 261182,
+  "doc_count": 28,
+  "chunk_count": 296,
+  "total_chars": 280613,
   "documents": [
     {
       "id": "billing-invoices-kyc-and-referrals",
@@ -12,8 +12,18 @@
       "path": "docs/01-platform/billing-invoices-kyc-and-referrals.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/billing-invoices-kyc-and-referrals.md",
       "last_verified": "2026-12-20",
-      "content_hash": "15b1edf782c35245",
-      "chunk_count": 13
+      "content_hash": "a1bd2cd33710ba84",
+      "chunk_count": 15
+    },
+    {
+      "id": "investor-ledger-and-partner-contracts",
+      "title": "Investor Module, Double-Entry Ledger & Partner Contracts",
+      "category": "01-platform",
+      "path": "docs/01-platform/investor-ledger-and-partner-contracts.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/investor-ledger-and-partner-contracts.md",
+      "last_verified": "2026-12-20",
+      "content_hash": "bf5ae35374e187dc",
+      "chunk_count": 11
     },
     {
       "id": "plans-billing-and-quotas",
