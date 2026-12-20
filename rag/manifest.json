@@ -3,7 +3,7 @@
   "base_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main",
   "doc_count": 27,
   "chunk_count": 283,
-  "total_chars": 259979,
+  "total_chars": 261182,
   "documents": [
     {
       "id": "billing-invoices-kyc-and-referrals",
@@ -12,7 +12,7 @@
       "path": "docs/01-platform/billing-invoices-kyc-and-referrals.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/billing-invoices-kyc-and-referrals.md",
       "last_verified": "2026-12-20",
-      "content_hash": "c8bc649f4900a4cf",
+      "content_hash": "15b1edf782c35245",
       "chunk_count": 13
     },
     {
