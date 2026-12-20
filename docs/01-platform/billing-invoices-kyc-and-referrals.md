@@ -26,7 +26,7 @@ keywords:
   - voucher
   - manual payment
   - stripe
-last_verified: "2026-12-19"
+last_verified: "2026-12-20"
 ---
 
 # Billing V2 Invoices, Deferred KYC, Unified Settlement & Referral Commissions
@@ -70,8 +70,8 @@ All payment channels settle cleanly with row-level locking and idempotency:
 
 ## Deferred KYC Lifecycle
 
-- Pure trial users (0 stores, 0 purchases) start with `kyc_required = false` and `kyc_deadline_at = NULL`.
-- Creating the first store or making the first purchase sets `kyc_required = true` and starts a single 20-day grace window.
+- Pure trial users (0 stores, 0 purchases) start with `kyc_required = false` and `kyc_deadline_at = NULL`, and `GetTenantBillingAlert` suppresses both `KYC_REQUIRED` and `KYC_EXPIRED` alerts until `kyc_required = true`.
+- Creating the first store (via `POST /api/v1/internal/tenants/{tenantId}/kyc-required`), purchasing a paid plan/upgrade, buying an add-on, enabling Stripe Auto-Pay, or creating a wallet top-up invoice monotonically sets `kyc_required = true` (`MarkKYCRequired`) and starts a single 20-day grace window.
 - Auto-archival on Day 20 explicitly **excludes** `kyc_status = 'PENDING'` (submissions awaiting admin review).
 - Both `ReviewKYC` and `UpdateKYCByAdmin` emit `KYC_VERIFIED` outbox events when status transitions to `APPROVED`.
 - Quarkus auto-restores **only** shops held by `KYC_EXPIRED` when KYC is verified.
@@ -88,19 +88,46 @@ All payment channels settle cleanly with row-level locking and idempotency:
 Merchants with a paid tariff plan can seamlessly switch between **Manual / Local Billing** (`LOCAL`) and **Automatic Card Billing** (`STRIPE_SUBSCRIPTION`):
 
 - **Strict Mutual Exclusion**: The Go renewal worker (`ListDueForBilling`) filters `AND (billing_mode = 'LOCAL' OR billing_mode IS NULL)`, guaranteeing a Stripe-managed subscription is never double-billed by the local scheduler.
-- **Zero Double-Charge on Activation**: When enabling Auto-Pay mid-cycle, `CreateSubscriptionCheckoutSession` sets `subscription_data.trial_end = current_period_end` whenever more than 48 hours remain in the current paid or trial period.
+- **Zero Double-Charge on Activation**: When enabling Auto-Pay mid-cycle (restricted to `ACTIVE` paid plans), `CreateSubscriptionCheckoutSession` sets `subscription_data.billing_cycle_anchor = current_period_end` and `subscription_data.proration_behavior = "none"` whenever the remaining paid period fits within 1 full billing interval. Per Stripe Checkout docs, this avoids any `"Free trial"` label, generates no `$0` initial invoice, creates the Stripe Subscription immediately as `active`, finishes Checkout with `payment_status = "no_payment_required"`, and charges the full amount automatically on `current_period_end`. Only when more than 1 full billing interval remains does it fall back to `subscription_data.trial_end = current_period_end`. Both paths attach `custom_text.submit` explaining that no charge occurs today and automatic renewal begins on that date.
+- **Dynamic Payment Methods**: One-time invoice and wallet top-up Checkout Sessions omit `payment_method_types` so Stripe dynamically surfaces eligible payment methods configured in the Stripe Dashboard.
+- **Automatic Sync on Plan Change & Cancellation**: Whenever a `STRIPE_SUBSCRIPTION` tenant upgrades/downgrades (`AssignOrUpgradePlan`, `ApplyPaidPlanUpgrade`), `SyncStripeSubscriptionPlanChange` updates the Stripe Subscription item in-place with `proration_behavior = "none"` and aligns `trial_end` to the new `current_period_end` (Hivezar remains SSOT for mid-cycle proration and payment). Switching to a free plan or changing currency cancels the Stripe Subscription and reverts `billing_mode` to `LOCAL`. `CancelSubscription` and `ToggleAutoRenew` sync `cancel_at_period_end` directly to Stripe.
 - **Merchant Endpoints (Quarkus `/admin/subscription/*` proxied to Go `/tenant/subscription/*`)**:
+  - `GET /admin/subscription/commission-estimate`: Returns live accrued order commission breakdown for the current paywall cycle (cycle dates, net GMV, total/cancelled/billable order counts, percentage fee, fixed fee, trial exemption, and estimated total due) backed by Go `GET /tenant/subscription/paywall-cycle`.
   - `GET /admin/subscription/billing-mode`: Returns live `billing_mode`, `stripe_subscription_status`, `canceled_at`, `current_period_end`, and `billing_cycle`.
   - `POST /admin/subscription/stripe-checkout`: Creates a Stripe Checkout Session in `mode=subscription` and returns `{ session_id, checkout_url }`.
   - `POST /admin/subscription/switch-to-local`: Cancels the linked Stripe Subscription (at period end by default, or immediately when `cancel_immediately: true`) and returns control to `LOCAL` billing.
   - `POST /admin/subscription/stripe-portal`: Opens a Stripe Billing Portal session (`{ url }`) for card management and invoice history.
-- **Webhook Mirroring**:
-  - `invoice.created`: Mirrors the draft Stripe `TARIFF_PLAN` invoice first, then automatically syncs any available same-currency wallet credit onto the Stripe customer balance (`customerbalancetransaction`) before finalization.
-  - `invoice.finalized`: Idempotently upserts the mirrored `OPEN` `TARIFF_PLAN` invoice keyed by `stripe_invoice_id`.
-  - `invoice.paid`: Marks the mirrored invoice `PAID`, activates `billing_mode = 'STRIPE_SUBSCRIPTION'` with `stripe_subscription_status = 'active'`, clears eligible billing holds, and enqueues `SUBSCRIPTION_RENEWED` (with monthly usage reset).
-  - `invoice.payment_failed`: Marks the mirrored renewal invoice `PAST_DUE`.
-  - `customer.subscription.updated` / `customer.subscription.deleted`: Syncs status, period dates, and `cancel_at_period_end`; deletion flips `billing_mode` back to `LOCAL`, clears `stripe_subscription_id`, and enqueues `STRIPE_SUBSCRIPTION_DELETED`.
-  - `charge.refunded`: Updates `refunded_cents` on the linked invoice and issues a `credit_notes` row.
+- **Production Stripe Webhook Events Checklist (`POST /api/v1/webhooks/stripe`)**:
+  Subscribe **only** to the **17** events the backend actively processes (skip unrelated events such as `billing_portal.session.created`):
+
+| Group | Event | Purpose |
+|---|---|---|
+| Checkout | `checkout.session.completed` | Fulfill paid one-time invoices/top-ups and link `mode=subscription` checkouts (including `no_payment_required` with `billing_cycle_anchor` + `proration_behavior="none"`) |
+| Checkout | `checkout.session.async_payment_succeeded` | Delayed payment method success fulfillment |
+| Checkout | `checkout.session.async_payment_failed` | Enqueue `STRIPE_ASYNC_PAYMENT_FAILED` alert |
+| Subscriptions | `customer.subscription.created` | Link `stripe_subscription_id` & `billing_mode = STRIPE_SUBSCRIPTION` immediately |
+| Subscriptions | `customer.subscription.updated` | Sync status, period dates (without shortening paid periods), and `cancel_at_period_end` (including Billing Portal reactivation) |
+| Subscriptions | `customer.subscription.paused` | Sync `paused` subscription status |
+| Subscriptions | `customer.subscription.resumed` | Sync resumed `active` subscription status |
+| Subscriptions | `customer.subscription.deleted` | Revert `billing_mode` to `LOCAL`, clear `stripe_subscription_id`, enqueue `STRIPE_SUBSCRIPTION_DELETED` |
+| Invoices | `invoice.created` | Mirror draft Stripe `TARIFF_PLAN` invoice and sync same-currency wallet balance before finalization |
+| Invoices | `invoice.finalized` | Idempotently upsert mirrored `OPEN` `TARIFF_PLAN` invoice |
+| Invoices | `invoice.finalization_failed` | Enqueue `STRIPE_INVOICE_FINALIZATION_FAILED` alert with `last_finalization_error` |
+| Invoices | `invoice.paid` | Mark mirrored invoice `PAID`, clear eligible billing holds, enqueue `SUBSCRIPTION_RENEWED` |
+| Invoices | `invoice.payment_failed` | Mark mirrored renewal invoice `PAST_DUE` |
+| Invoices | `invoice.payment_action_required` | Enqueue `STRIPE_3DS_REQUIRED` alert with `hosted_invoice_url` |
+| Risk & Refunds | `charge.refunded` | Update `refunded_cents` and record a `credit_notes` row |
+| Risk & Refunds | `charge.dispute.created` | Resolve linked invoice/tenant via `PaymentIntent` and enqueue `STRIPE_DISPUTE_CREATED` |
+| Risk & Refunds | `radar.early_fraud_warning.created` | Resolve linked invoice/tenant via `PaymentIntent` and enqueue `STRIPE_EARLY_FRAUD_WARNING` |
+
+- **Webhook Mirroring & Object-Graph Resolution**:
+  - Handlers resolve linked tenant subscriptions via `stripe_subscription_id` (and linked invoices via `PaymentIntent.ID`) first, falling back to `metadata` only for initial linking.
+  - `invoice.created` mirrors the draft Stripe `TARIFF_PLAN` invoice first, then automatically syncs any available same-currency wallet credit onto the Stripe customer balance (`customerbalancetransaction`) before finalization.
+  - `invoice.finalized` idempotently upserts the mirrored `OPEN` `TARIFF_PLAN` invoice keyed by `stripe_invoice_id`.
+  - `invoice.paid` marks the mirrored invoice `PAID`, activates `billing_mode = 'STRIPE_SUBSCRIPTION'` with `stripe_subscription_status = 'active'`, clears eligible billing holds, and enqueues `SUBSCRIPTION_RENEWED` (with monthly usage reset).
+  - `invoice.payment_failed` marks the mirrored renewal invoice `PAST_DUE`.
+  - `customer.subscription.deleted` flips `billing_mode` back to `LOCAL`, clears `stripe_subscription_id`, and enqueues `STRIPE_SUBSCRIPTION_DELETED`.
+  - `charge.refunded` updates `refunded_cents` on the linked invoice and issues a `credit_notes` row.
 - **Out-of-Band Settlement Sync (`STRIPE_MARK_PAID_OUT_OF_BAND`)**: Whenever a mirrored Stripe invoice (`stripe_invoice_id IS NOT NULL`) is settled outside Stripe — via Wallet Credit, Cash Voucher auto-settlement, Manual Bank/MFS approval, or Admin Mark-Paid — the backend enqueues a `STRIPE_INVOICE` / `STRIPE_MARK_PAID_OUT_OF_BAND` outbox event. The outbox dispatcher calls Stripe `invoices.Pay(id, { paid_out_of_band: true })` to halt Smart Retries cleanly.
 - **Stripe Checkout Session Contract & Price Invalidation**: `POST /tenant/invoices/{id}/stripe-session` and `POST /tenant/credit/stripe-session` return `{ session_id, checkout_url }` (matched verbatim in Quarkus `GoInvoicesDTO.GoStripeSessionResponseDTO`). Before reusing an open Stripe Checkout Session, `CreateInvoiceCheckoutSession` checks `existing.AmountTotal == stripeUnitAmount` and expires stale open sessions when a partial credit/payment reduces `amount_due_cents`. Tariff products and recurring prices are created **on demand** by `EnsureStripePriceForPlan`, and `UpsertPlanPrice` automatically clears `stripe_monthly_price_id` / `stripe_yearly_price_id` whenever `base_price_cents` changes so the next checkout creates a fresh Stripe Price.
 

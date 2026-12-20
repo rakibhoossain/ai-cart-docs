@@ -2,8 +2,8 @@
   "schema_version": 1,
   "base_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main",
   "doc_count": 27,
-  "chunk_count": 281,
-  "total_chars": 254831,
+  "chunk_count": 283,
+  "total_chars": 259979,
   "documents": [
     {
       "id": "billing-invoices-kyc-and-referrals",
@@ -11,9 +11,9 @@
       "category": "01-platform",
       "path": "docs/01-platform/billing-invoices-kyc-and-referrals.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/billing-invoices-kyc-and-referrals.md",
-      "last_verified": "2026-12-19",
-      "content_hash": "7eb245db2390ab8f",
-      "chunk_count": 11
+      "last_verified": "2026-12-20",
+      "content_hash": "c8bc649f4900a4cf",
+      "chunk_count": 13
     },
     {
       "id": "plans-billing-and-quotas",
@@ -21,8 +21,8 @@
       "category": "01-platform",
       "path": "docs/01-platform/plans-billing-and-quotas.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/plans-billing-and-quotas.md",
-      "last_verified": "2026-12-19",
-      "content_hash": "4ad02ebe391f1cc5",
+      "last_verified": "2026-12-20",
+      "content_hash": "0c14c744b190f816",
       "chunk_count": 8
     },
     {

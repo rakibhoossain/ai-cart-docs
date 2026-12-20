@@ -26,7 +26,7 @@ keywords:
   - enforcement holds
   - kyc
   - r2
-last_verified: "2026-12-19"
+last_verified: "2026-12-20"
 ---
 
 # Subscription Plans, Multi-Currency Tariffs, Storage Buckets & Resource Quotas
@@ -75,14 +75,14 @@ All monetary values are stored in integer minor units with ISO-4217 exponent awa
 
 ## Merchant Configuration
 
-- **Billing Overview** (`/account/billing`): Displays current plan (or explicit **No Active Plan** when no tariff exists — never `"Free Trial"`, `"Free Plan"`, or fake `∞` quotas), overdue invoices including `REMINDER` and `INKASO`, active add-ons, credit wallet balances, and direct payment actions.
-- **KYC Verification** (`/account/kyc`): Deferred for pure trial users (`kyc_required = false`). Creating the first store or making the first purchase sets `kyc_required = true` and starts a single 20-day grace window. Pending reviews (`PENDING`) pause auto-archival.
+- **Billing Overview** (`/account/billing`): Displays current plan with status badge and accurate `/mo` or `/yr` suffix (or explicit **No Active Plan** when no tariff exists — never `"Free Trial"`, `"Free Plan"`, or fake `∞` quotas), multi-currency-grouped overdue invoices including `REMINDER` and `INKASO`, order commission card with live **Estimate** breakdown dialog (`GET /admin/subscription/commission-estimate`), Auto-Pay mode control (with `Scheduled` badge when deferred), active add-ons, credit wallet balances, and direct payment actions.
+- **KYC Verification** (`/account/kyc`): Deferred for pure trial users (`kyc_required = false`, `kyc_deadline_at = NULL`, zero KYC banners). Creating the first store (`POST /internal/tenants/{tenantId}/kyc-required`) or initiating the first paid plan, add-on, or wallet top-up purchase monotonically sets `kyc_required = true` and starts a single 20-day grace window. Pending reviews (`PENDING`) pause auto-archival.
 
 ## Limits, Constraints & Edge Cases
 
 - **No-Active-Plan State**: Add-on purchase triggers are disabled when no active tariff exists, and quotas show `0` rather than `∞` (unlimited sentinel `-1` applies only to active plans).
 - **Downgrade Quota Enforcement & Pay-Before-Activate**: Plan changes validate live `TenantUsageCounter` metrics against target plan limits (`subscription.downgrade.quota_exceeded` blocks downgrades whenever shops, products, storage, or any other capped resource exceeds the lower tier). Upgrades requiring payment beyond wallet balance stay on the current plan via a `DRAFT` checkout invoice (`target_plan_id`) and activate only once settled. Proration credit is strictly capped to the net actually-paid tariff amount on the current cycle.
-- **Order Commission Accuracy**: `getTenantConsumption` computes billable volume strictly in contracted `sub.currencyCode` (fail-closed if missing/invalid FX) across placed orders in the `created_at` `[start, end)` window regardless of payment status (excluding cancelled orders unless `include_cancelled_orders = true`), subtracting refunds and gift card redemptions (`gift_card_paid_cents`).
+- **Order Commission Accuracy & Live Estimate**: `getTenantConsumption` computes billable volume strictly in contracted `commission_currency` / `sub.currencyCode` (fail-closed if missing/invalid FX) across placed orders in the `created_at` `[start, end)` window regardless of payment status (excluding cancelled orders unless `include_cancelled_orders = true`), subtracting refunds and gift card redemptions (`gift_card_paid_cents`). Merchants can inspect live current-cycle accrued fees via `GET /admin/subscription/commission-estimate` (backed by Go `GET /tenant/subscription/paywall-cycle`).
 - **Single-File Limit**: Media uploads enforce `MediaService.MAX_SINGLE_FILE_BYTES`; `.well-known` files cap at `65,536` bytes.
 - **Self-Recovery Uploads**: `KYC` and `MANUAL_PAYMENT` presigns require strict tenant key prefixes (`tenants/{tenantId}/payments/manual/`) and reject raw HTTP URLs.
 
