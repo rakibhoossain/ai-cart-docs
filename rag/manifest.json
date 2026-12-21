@@ -1,10 +1,20 @@
 {
   "schema_version": 1,
   "base_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main",
-  "doc_count": 28,
-  "chunk_count": 296,
-  "total_chars": 280613,
+  "doc_count": 29,
+  "chunk_count": 321,
+  "total_chars": 314977,
   "documents": [
+    {
+      "id": "billing-calculations-and-lifecycle-reference",
+      "title": "Complete Billing System, Calculations, Onboarding Flows & Period Close Reference",
+      "category": "01-platform",
+      "path": "docs/01-platform/billing-calculations-and-lifecycle-reference.md",
+      "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/billing-calculations-and-lifecycle-reference.md",
+      "last_verified": "2026-12-21",
+      "content_hash": "9006c3695e96a1e9",
+      "chunk_count": 21
+    },
     {
       "id": "billing-invoices-kyc-and-referrals",
       "title": "Billing V2 Invoices, Deferred KYC, Unified Settlement & Referral Commissions",
@@ -22,8 +32,8 @@
       "path": "docs/01-platform/investor-ledger-and-partner-contracts.md",
       "source_url": "https://raw.githubusercontent.com/rakibhoossain/ai-cart-docs/main/docs/01-platform/investor-ledger-and-partner-contracts.md",
       "last_verified": "2026-12-20",
-      "content_hash": "bf5ae35374e187dc",
-      "chunk_count": 11
+      "content_hash": "e3d64edb5313a625",
+      "chunk_count": 15
     },
     {
       "id": "plans-billing-and-quotas",
